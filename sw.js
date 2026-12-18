@@ -1,4 +1,4 @@
-const CACHE_NAME = 'guitar-pro-ipad-v12';
+const CACHE_NAME = 'guitar-pro-ipad-v14';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -24,15 +24,12 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   event.respondWith(
-    caches.match(event.request).then((cached) => {
-      const fetchPromise = fetch(event.request).then((networkRes) => {
-        if (networkRes && networkRes.status === 200) {
-          const clone = networkRes.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
-        }
-        return networkRes;
-      }).catch(() => cached);
-      return cached || fetchPromise;
-    })
+    fetch(event.request).then((networkRes) => {
+      if (networkRes && networkRes.status === 200) {
+        const clone = networkRes.clone();
+        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+      }
+      return networkRes;
+    }).catch(() => caches.match(event.request))
   );
 });

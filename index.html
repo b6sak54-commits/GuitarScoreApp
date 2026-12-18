@@ -86,7 +86,7 @@
     .jianpu-dot-below::after { content: '•'; position: absolute; bottom: -8px; left: 50%; transform: translateX(-50%); font-size: 10px; line-height: 1; }
     .jp-note-wrap { position: relative; display: inline-flex; align-items: baseline; justify-content: center; line-height: 1.1; padding: 0; }
     .jp-grace { font-size: 9px; font-weight: 800; color: #0f172a; position: relative; top: -6px; margin-right: 1px; border-bottom: 1.5px double #0f172a; line-height: 1; }
-    .jp-dot-rhs { font-size: 8px; font-weight: 700; color: #0f172a; margin-left: 1.5px; line-height: 1; vertical-align: middle; }
+    .jp-dot-rhs { display: inline-block; width: 3.5px; height: 3.5px; border-radius: 9999px; background-color: #0f172a; margin-left: 2px; vertical-align: middle; transform: translateY(-2px); }
     .jp-arc-overlay { position: absolute; top: -9px; left: 14px; width: 100%; height: 10px; pointer-events: none; overflow: visible; z-index: 5; }
     #scoreHandwritingOverlay {
       position: absolute; inset: 0; width: 100%; height: 100%; z-index: 30;
@@ -156,12 +156,6 @@
       .beat-col { box-shadow: none !important; background: transparent !important; }
     }
   </style>
-  <link rel="manifest" href="./manifest.json" />
-  <meta name="theme-color" content="#0f172a" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="GuitarScoreApp" />
-  <link rel="apple-touch-icon" href="./icon-512.png" />
 </head>
 <body class="flex flex-col h-screen w-screen overflow-hidden select-none">
 
@@ -1967,7 +1961,7 @@
       const accHtml = accPrefix ? `<span class="text-[9px] font-black text-slate-800 relative -top-1.5 mr-[0.5px]">${accPrefix}</span>` : '';
       const octCls = highDots === 2 ? 'jianpu-dot-above-2' : (highDots === 1 ? 'jianpu-dot-above' : (isLow ? 'jianpu-dot-below' : ''));
       const graceHtml = beat?.grace ? `<span class="jp-grace">${beat.grace}</span>` : '';
-      const dotHtml = beat?.dotted ? `<span class="jp-dot-rhs">•</span>` : '';
+      const dotHtml = beat?.dotted ? `<span class="jp-dot-rhs"></span>` : '';
       return `<span class="jp-note-wrap">${graceHtml}${accHtml}<span class="relative inline-block font-bold text-slate-900 ${octCls}" data-jp-digit-m="${mIdx}" data-jp-digit-i="${jIdx}" data-jp-high="${highDots}">${s}</span>${dotHtml}</span>`;
     }
 
@@ -2071,9 +2065,29 @@
         svg.setAttribute('viewBox', `0 0 ${rowW.toFixed(1)} ${rowH.toFixed(1)}`);
         const digits = rowEl.querySelectorAll('[data-jp-digit-m]');
         let paths = '';
-        digits.forEach(elA => {
+        digits.forEach((elA, dOrder) => {
           const mIdx = Number(elA.dataset.jpDigitM);
           const jIdx = Number(elA.dataset.jpDigitI);
+          const rA = elA.getBoundingClientRect();
+          const x1 = (rA.left + rA.width / 2 - rowRect.left) / scale;
+          const topA = (rA.top - rowRect.top) / scale;
+          const highA = Number(elA.dataset.jpHigh || 0);
+
+          // Incoming half-arc on first note of row if previous row's last note had a cross-row tie/slur
+          if (dOrder === 0 && jIdx === 0 && mIdx > 0) {
+            const prevM = state.measures[mIdx - 1];
+            const prevLastIdx = (prevM?.jianpuBeats?.length || 0) - 1;
+            if (prevLastIdx >= 0) {
+              const prevArc = resolveJianpuArcType(state.measures, mIdx - 1, prevLastIdx);
+              if (prevArc === 'tie' || prevArc === 'slur') {
+                const yIn = topA - (highA >= 2 ? 12 : (highA === 1 ? 8 : 2));
+                const sxIn = Math.max(2, x1 - 16);
+                const exIn = x1 - 1.5;
+                paths += `<path d="M ${sxIn.toFixed(1)} ${(yIn - 5).toFixed(1)} Q ${((sxIn + exIn) / 2).toFixed(1)} ${(yIn - 7.5).toFixed(1)} ${exIn.toFixed(1)} ${yIn.toFixed(1)}" fill="none" stroke="#0f172a" stroke-width="1.45" stroke-linecap="round" />`;
+              }
+            }
+          }
+
           const arcType = resolveJianpuArcType(state.measures, mIdx, jIdx);
           if (arcType !== 'tie' && arcType !== 'slur') return;
           const curM = state.measures[mIdx];
@@ -2082,10 +2096,6 @@
             nextMIdx = mIdx + 1;
             nextJIdx = 0;
           }
-          const rA = elA.getBoundingClientRect();
-          const x1 = (rA.left + rA.width / 2 - rowRect.left) / scale;
-          const topA = (rA.top - rowRect.top) / scale;
-          const highA = Number(elA.dataset.jpHigh || 0);
           let x2, topB, highB;
           const elB = rowEl.querySelector(`[data-jp-digit-m="${nextMIdx}"][data-jp-digit-i="${nextJIdx}"]`);
           if (elB) {
@@ -2094,18 +2104,59 @@
             topB = (rB.top - rowRect.top) / scale;
             highB = Number(elB.dataset.jpHigh || 0);
           } else {
-            x2 = Math.min(rowW - 2, x1 + 22);
+            x2 = Math.min(rowW - 2, x1 + 18);
             topB = topA;
             highB = highA;
           }
           const maxHigh = Math.max(highA, highB);
           const yBase = Math.min(topA, topB) - (maxHigh >= 2 ? 12 : (maxHigh === 1 ? 8 : 2));
           const span = Math.max(8, x2 - x1);
-          const lift = Math.min(11, Math.max(5.5, span * 0.22));
+          const lift = Math.min(12, Math.max(5.5, span * 0.22));
           const sx = x1 + Math.min(2.5, span * 0.12);
           const ex = x2 - Math.min(2.5, span * 0.12);
           const mx = (sx + ex) / 2;
           paths += `<path d="M ${sx.toFixed(1)} ${yBase.toFixed(1)} Q ${mx.toFixed(1)} ${(yBase - lift).toFixed(1)} ${ex.toFixed(1)} ${yBase.toFixed(1)}" fill="none" stroke="#0f172a" stroke-width="1.45" stroke-linecap="round" />`;
+        });
+        svg.innerHTML = paths;
+      });
+
+      // Also draw exact center-to-center TAB per-string ties & H/P/S arcs (cross-barline capable, unified black)
+      document.querySelectorAll('.tab-row-wrap').forEach(rowEl => {
+        const svg = rowEl.querySelector('.tab-row-arcs-svg');
+        if (!svg) return;
+        const rowRect = rowEl.getBoundingClientRect();
+        if (!rowRect.width) return;
+        const rowW = rowRect.width / scale;
+        const rowH = rowRect.height / scale;
+        svg.setAttribute('viewBox', `0 0 ${rowW.toFixed(1)} ${rowH.toFixed(1)}`);
+        let paths = '';
+        rowEl.querySelectorAll('[data-tab-m]').forEach(elA => {
+          const mIdx = Number(elA.dataset.tabM);
+          const tIdx = Number(elA.dataset.tabI);
+          const s = Number(elA.dataset.tabS);
+          const tb = state.measures[mIdx]?.tabBeats?.[tIdx];
+          if (!tb) return;
+          const hasTie = Boolean(tb.ties?.[s]);
+          const stTech = tb.stringTechs?.[s];
+          if (!hasTie && !stTech) return;
+          const curM = state.measures[mIdx];
+          let nextMIdx = mIdx, nextTIdx = tIdx + 1;
+          if (!curM || nextTIdx >= (curM.tabBeats || []).length) {
+            nextMIdx = mIdx + 1;
+            nextTIdx = 0;
+          }
+          const rA = elA.getBoundingClientRect();
+          const x1 = (rA.left + rA.width / 2 - rowRect.left) / scale;
+          const yA = (rA.top - rowRect.top) / scale;
+          const elB = rowEl.querySelector(`[data-tab-m="${nextMIdx}"][data-tab-i="${nextTIdx}"][data-tab-s="${s}"]`);
+          const x2 = elB ? ((elB.getBoundingClientRect().left + elB.getBoundingClientRect().width / 2 - rowRect.left) / scale) : Math.min(rowW - 2, x1 + 18);
+          const span = Math.max(8, x2 - x1);
+          const lift = Math.min(10, Math.max(5, span * 0.2));
+          const sx = x1 + Math.min(4, span * 0.15);
+          const ex = x2 - Math.min(4, span * 0.15);
+          const mx = (sx + ex) / 2;
+          const yBase = yA + 1;
+          paths += `<path d="M ${sx.toFixed(1)} ${yBase.toFixed(1)} Q ${mx.toFixed(1)} ${(yBase - lift).toFixed(1)} ${ex.toFixed(1)} ${yBase.toFixed(1)}" fill="none" stroke="#0f172a" stroke-width="1.35" stroke-linecap="round" />`;
         });
         svg.innerHTML = paths;
       });
@@ -2222,7 +2273,7 @@
 
           // LAYER 2: INDEPENDENT TAB TRACK (6 LINES + FLUSH BARLINES + SVG BEAMS)
           if (state.tracks.tab) {
-            html += `<div class="flex items-stretch">`;
+            html += `<div class="tab-row-wrap relative flex items-stretch">`;
             const showClefTs = isFirstRowOverall || Boolean(rowItems[0]?.measure?.timeSig);
             const clefTsParts = showClefTs ? String(rowItems[0]?.measure?.timeSig || getMeasureTimeSig(rowItems[0]?.measure) || '4/4').split('/') : null;
             html += `<div class="tab-clef-col tab-staff-row relative flex items-center justify-center"><span class="absolute -top-3.5 left-0 text-[9px] font-bold text-slate-500 select-none">${rowItems[0].mIdx + 1}</span><div class="tab-staff-lines"></div><div class="relative z-10 flex items-center gap-0.5 bg-white/85 px-0.5"><div class="flex flex-col items-center justify-center font-serif font-extrabold text-[13px] leading-[15px] text-slate-900"><span>T</span><span>A</span><span>B</span></div>${clefTsParts ? `<div class="flex flex-col items-center justify-center font-serif font-black text-[13px] leading-[15px] text-slate-900 ml-0.5"><span>${clefTsParts[0]}</span><span>${clefTsParts[1]}</span></div>` : ''}</div></div>`;
@@ -2334,10 +2385,7 @@
                   const isActStr = isSel && state.selected.stringIdx === s;
                   const dispV = hasVal ? (hasH ? `${v}&lt;${hVal}&gt;` : v) : (hasH ? `0&lt;${hVal}&gt;` : '·');
                   const showCell = hasVal || hasH;
-                  // Per-string Tie / Slur arc + Draggable H/P/S centered right on the arc!
-                  const arcSVG = (hasTie || stTech)
-                    ? `<svg class="pointer-events-none absolute left-[14px] -top-2 w-full h-3 overflow-visible z-10" viewBox="0 0 100 14" preserveAspectRatio="none"><path d="M 8 12 Q 50 -1 92 12" fill="none" stroke="${stTech ? '#111827' : '#0284c7'}" stroke-width="1.5" /></svg>`
-                    : '';
+                  const arcSVG = '';
                   const dragBadge = stTech
                     ? `<span class="draggable-hps absolute z-20 cursor-grab active:cursor-grabbing px-1 rounded bg-white/95 text-[9.5px] font-black text-indigo-700 leading-tight shadow-xs border border-indigo-200/80 select-none" data-drag-m="${mIdx}" data-drag-i="${tIdx}" data-drag-s="${s}" style="left: calc(100% + ${stTech.dx || 0}px); top: calc(-11px + ${stTech.dy || 0}px); transform: translateX(-50%);" title="拖曳自由移動 ${stTech.type} 位置">${stTech.type}</span>`
                     : '';
@@ -2347,7 +2395,7 @@
               });
               html += `</div>`;
             });
-            html += `</div></div>`;
+            html += `</div><svg class="tab-row-arcs-svg pointer-events-none absolute inset-0 w-full h-full overflow-visible z-10"></svg></div>`;
 
             // TAB SVG Stems & Beams
             html += `<div class="flex items-stretch h-[22px]"><div class="w-[34px] shrink-0"></div><div class="flex-1 grid" style="grid-template-columns: ${rowMeasureGridCols(rowItems)};">`;
@@ -2465,6 +2513,7 @@
 
       container.innerHTML = html;
       drawJianpuRowArcs();
+      requestAnimationFrame(() => drawJianpuRowArcs());
       renderActiveTrackPills();
       if (state.handwritingMode) requestAnimationFrame(() => resizeScoreOverlay(false));
 
@@ -5180,26 +5229,30 @@
                     ctx.font = hasH ? 'bold 13px monospace' : 'bold 17px monospace';
                     ctx.fillText(disp, bx, tabTop + s * sp + 6);
                   }
-                  if (tb.ties?.[s]) {
-                    const nextX = bi + 1 < tabBeats.length ? mx + layout[bi + 1].cx : mx + mW - 4;
-                    ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.6;
-                    ctx.beginPath();
-                    ctx.moveTo(bx + 7, tabTop + s * sp - 4);
-                    ctx.quadraticCurveTo((bx + nextX) / 2, tabTop + s * sp - 15, nextX - 7, tabTop + s * sp - 4);
-                    ctx.stroke();
-                  }
-                  if (tb.stringTechs?.[s]) {
-                    const st = tb.stringTechs[s];
-                    const nextX = bi + 1 < tabBeats.length ? mx + layout[bi + 1].cx : mx + mW - 4;
-                    const midX = (bx + nextX) / 2 + (st.dx || 0) * 1.4;
-                    const midY = tabTop + s * sp - 13 + (st.dy || 0) * 1.4;
-                    ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.4;
+                  if (tb.ties?.[s] || tb.stringTechs?.[s]) {
+                    let nextX = mx + mW - 4;
+                    if (bi + 1 < tabBeats.length) {
+                      nextX = mx + layout[bi + 1].cx;
+                    } else if (ci + 1 < cols) {
+                      const nextM = rowItems[ci + 1].m;
+                      const nextRect = rowRects[ci + 1];
+                      const nextPadL = (nextM.repeatStart ? 24 : 10) + (Boolean(nextM.timeSig) ? 32 : 0);
+                      const nextPadR = nextM.repeatEnd ? 24 : 8;
+                      const nLay = getProportionalLayout(nextM.tabBeats || [], Math.max(40, nextRect.w - nextPadL - nextPadR));
+                      if (nLay.length) nextX = nextRect.x + nextPadL + nLay[0].cx;
+                    }
+                    ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.5; ctx.lineCap = 'round';
                     ctx.beginPath();
                     ctx.moveTo(bx + 6, tabTop + s * sp - 4);
-                    ctx.quadraticCurveTo((bx + nextX) / 2, tabTop + s * sp - 14, nextX - 6, tabTop + s * sp - 4);
+                    ctx.quadraticCurveTo((bx + nextX) / 2, tabTop + s * sp - 15, nextX - 6, tabTop + s * sp - 4);
                     ctx.stroke();
-                    ctx.fillStyle = '#1d4ed8'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
-                    ctx.fillText(st.type || '', midX, midY);
+                    if (tb.stringTechs?.[s]) {
+                      const st = tb.stringTechs[s];
+                      const midX = (bx + nextX) / 2 + (st.dx || 0) * 1.4;
+                      const midY = tabTop + s * sp - 13 + (st.dy || 0) * 1.4;
+                      ctx.fillStyle = '#0f172a'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+                      ctx.fillText(st.type || '', midX, midY);
+                    }
                   }
                 }
                 // Strum / Arpeggio arrow snug to left of note (identical crisp arrowhead size on all 4!)
@@ -5421,7 +5474,7 @@
                 }
                 // Dotted note
                 if (jb.dotted) {
-                  ctx.beginPath(); ctx.arc(bx + 11, jpBaseY - 6, 1.6, 0, Math.PI * 2); ctx.fill();
+                  ctx.beginPath(); ctx.arc(bx + 11.5, jpBaseY - 6, 2.0, 0, Math.PI * 2); ctx.fill();
                 }
                 // High octave dot(s) directly above number (1 dot = ^, 2 stacked dots = ^^)
                 if (highDots >= 1) {
@@ -6085,11 +6138,6 @@
       renderLibraryPage();
       if (window.lucide) lucide.createIcons();
     });
-  </script>
-  <script>
-    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
-      window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => {}); });
-    }
   </script>
 </body>
 </html>
