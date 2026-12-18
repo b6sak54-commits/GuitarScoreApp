@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Guitar Pro iPad — 吉他打譜與手寫辨識工作室</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
@@ -93,6 +93,7 @@
     }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .safe-top-bar { padding-top: max(calc(env(safe-area-inset-top, 0px) + 10px), 24px) !important; }
     .seg-btn { transition: all 0.12s ease; user-select: none; }
     .seg-btn:active { transform: scale(0.96); }
     .marquee-selected {
@@ -164,7 +165,7 @@
 <body class="flex flex-col h-screen w-screen overflow-hidden select-none">
 
   <!-- TOP NAVIGATION & TRANSPORT BAR -->
-  <header class="no-print bg-slate-900 border-b border-slate-700/80 px-3 py-2 flex items-center justify-between gap-2 shrink-0 z-20">
+  <header class="no-print safe-top-bar bg-slate-900 border-b border-slate-700/80 px-3 pb-2 flex items-center justify-between gap-2 shrink-0 z-20">
     <div class="flex items-center gap-2 min-w-0">
       <button id="openLibraryBtn" class="seg-btn flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-amber-300 text-xs font-bold shrink-0 whitespace-nowrap" title="返回專案列表">
         <i data-lucide="folder-open" class="w-3.5 h-3.5"></i><span>樂譜庫</span>
@@ -854,7 +855,7 @@
 
   <!-- PROJECTS LIBRARY PAGE -->
   <div id="libraryView" class="no-print fixed inset-0 z-40 bg-slate-950 flex flex-col">
-    <div class="bg-slate-900 border-b border-slate-800 px-4 py-3 flex items-center justify-between gap-3 shrink-0">
+    <div class="safe-top-bar bg-slate-900 border-b border-slate-800 px-4 pb-3 flex items-center justify-between gap-3 shrink-0">
       <div class="flex items-center gap-3">
         <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center shadow">
           <i data-lucide="guitar" class="w-5 h-5 text-slate-950"></i>
@@ -1466,6 +1467,14 @@
       const [num, den] = getMeasureTimeSig(m).split('/').map(Number);
       return den === 8 && num % 3 === 0;
     }
+    function getMeasureRowWeight(m) {
+      const cap = measureCapacityTicks(m) || 48;
+      const base = Math.max(0.45, cap / 48);
+      return (m?.timeSig && cap < 48) ? (base + 0.08) : base;
+    }
+    function rowMeasureGridCols(rowItems) {
+      return rowItems.map(({ measure }) => `minmax(0, ${getMeasureRowWeight(measure).toFixed(3)}fr)`).join(' ');
+    }
     function measureCapacityTicks(m) {
       const ts = getMeasureTimeSig(m);
       const [num, den] = ts.split('/').map(Number);
@@ -2021,7 +2030,7 @@
 
           // LAYER 0: SECTION BOXES + SEGNO/CODA (TOP-LEFT) ABOVE VOLTA BRACKET
           if (hasTopMarker) {
-            html += `<div class="flex items-end mb-1">${state.tracks.tab ? '<div class="w-[34px] shrink-0"></div>' : ''}<div class="flex-1 grid" style="grid-template-columns: repeat(${rowCols}, minmax(0, 1fr));">`;
+            html += `<div class="flex items-end mb-1">${state.tracks.tab ? '<div class="w-[34px] shrink-0"></div>' : ''}<div class="flex-1 grid" style="grid-template-columns: ${rowMeasureGridCols(rowItems)};">`;
             rowItems.forEach(({ measure, mIdx }) => {
               const leftNav = (measure.navSign === 'segno' || measure.navSign === 'coda') ? renderNavLabel(measure.navSign) : '';
               const rightNav = (measure.navSign === 'toCoda') ? renderNavLabel(measure.navSign) : '';
@@ -2043,7 +2052,7 @@
 
           // LAYER 1: INDEPENDENT CHORD TRACK
           if (showTopChordRow) {
-            html += `<div class="flex items-stretch ${state.tracks.tab ? 'mb-3.5' : ''}">${state.tracks.tab ? '<div class="w-[34px] shrink-0"></div>' : ''}<div class="flex-1 grid items-stretch" style="grid-template-columns: repeat(${rowCols}, minmax(0, 1fr));">`;
+            html += `<div class="flex items-stretch ${state.tracks.tab ? 'mb-3.5' : ''}">${state.tracks.tab ? '<div class="w-[34px] shrink-0"></div>' : ''}<div class="flex-1 grid items-stretch" style="grid-template-columns: ${rowMeasureGridCols(rowItems)};">`;
             rowItems.forEach(({ measure, mIdx }, offset) => {
               const showChordTs = !state.tracks.tab && !state.tracks.jianpu && (mIdx === 0 || Boolean(measure.timeSig));
               const chordTsStr = mIdx === 0 ? (getMeasureTimeSig(measure) || '4/4') : measure.timeSig;
@@ -2082,7 +2091,7 @@
           if (state.tracks.tab) {
             html += `<div class="flex items-stretch">`;
             html += `<div class="tab-clef-col tab-staff-row relative flex items-center justify-center"><span class="absolute -top-3.5 left-0 text-[9px] font-bold text-slate-500 select-none">${rowItems[0].mIdx + 1}</span><div class="tab-staff-lines"></div><div class="relative z-10 flex items-center gap-0.5 bg-white/85 px-0.5"><div class="flex flex-col items-center justify-center font-serif font-extrabold text-[13px] leading-[15px] text-slate-900"><span>T</span><span>A</span><span>B</span></div>${isFirstRowOverall ? `<div class="flex flex-col items-center justify-center font-serif font-black text-[13px] leading-[15px] text-slate-900 ml-0.5"><span>${(getMeasureTimeSig(state.measures[0]) || '4/4').split('/')[0]}</span><span>${(getMeasureTimeSig(state.measures[0]) || '4/4').split('/')[1]}</span></div>` : ''}</div></div>`;
-            html += `<div class="flex-1 grid tab-staff-row" style="grid-template-columns: repeat(${rowCols}, minmax(0, 1fr));"><div class="tab-staff-lines"></div>`;
+            html += `<div class="flex-1 grid tab-staff-row" style="grid-template-columns: ${rowMeasureGridCols(rowItems)};"><div class="tab-staff-lines"></div>`;
             rowItems.forEach(({ measure, mIdx }) => {
               const isPlayingM = state.playingMeasureIdx === mIdx;
               const tsParts = measure.timeSig ? measure.timeSig.split('/') : null;
@@ -2206,7 +2215,7 @@
             html += `</div></div>`;
 
             // TAB SVG Stems & Beams
-            html += `<div class="flex items-stretch h-[22px]"><div class="w-[34px] shrink-0"></div><div class="flex-1 grid" style="grid-template-columns: repeat(${rowCols}, minmax(0, 1fr));">`;
+            html += `<div class="flex items-stretch h-[22px]"><div class="w-[34px] shrink-0"></div><div class="flex-1 grid" style="grid-template-columns: ${rowMeasureGridCols(rowItems)};">`;
             rowItems.forEach(({ measure, mIdx }) => {
               const tsPadCls = measure.timeSig ? (measure.repeatStart ? 'pl-[36px] pr-1' : 'pl-[26px] pr-1') : 'px-1';
               html += `<div class="relative ${tsPadCls}">${measure.isRestMeasure ? '' : renderTabBeamSVG(measure.tabBeats, measure)}<div class="absolute inset-0 grid ${tsPadCls}" style="grid-template-columns: ${trackGridCols(measure.tabBeats)};">${measure.tabBeats.map((_, tIdx) => `<div data-hw-zone="rhythm" data-m="${mIdx}" data-i="${tIdx}"></div>`).join('')}</div></div>`;
@@ -2216,7 +2225,7 @@
 
           // LAYER 3: INDEPENDENT JIANPU TRACK (WITH BARLINES & CONNECTED UNDERLINES)
           if (state.tracks.jianpu) {
-            html += `<div class="flex items-center mt-4">${state.tracks.tab ? '<div class="w-[34px] shrink-0"></div>' : ''}<div class="flex-1 grid" style="grid-template-columns: repeat(${rowCols}, minmax(0, 1fr));">`;
+            html += `<div class="flex items-center mt-4">${state.tracks.tab ? '<div class="w-[34px] shrink-0"></div>' : ''}<div class="flex-1 grid" style="grid-template-columns: ${rowMeasureGridCols(rowItems)};">`;
             rowItems.forEach(({ measure, mIdx }, offset) => {
               const showJpTs = !state.tracks.tab && (mIdx === 0 || Boolean(measure.timeSig));
               const jpTsStr = mIdx === 0 ? (getMeasureTimeSig(measure) || '4/4') : measure.timeSig;
@@ -2245,7 +2254,7 @@
 
           // LAYER 4: INDEPENDENT LYRICS TRACK (NEVER BARLINES)
           if (state.tracks.lyrics) {
-            html += `<div class="flex items-center mt-1">${state.tracks.tab ? '<div class="w-[34px] shrink-0"></div>' : ''}<div class="flex-1 grid" style="grid-template-columns: repeat(${rowCols}, minmax(0, 1fr));">`;
+            html += `<div class="flex items-center mt-1">${state.tracks.tab ? '<div class="w-[34px] shrink-0"></div>' : ''}<div class="flex-1 grid" style="grid-template-columns: ${rowMeasureGridCols(rowItems)};">`;
             rowItems.forEach(({ measure, mIdx }, offset) => {
               const hasJp = measureHasJianpuMelody(measure);
               if (hasJp) {
@@ -2295,7 +2304,7 @@
 
           // LAYER 5: D.S. / D.C. AT BOTTOM-RIGHT OF MEASURE
           if (hasBottomNav) {
-            html += `<div class="flex items-center mt-0.5">${state.tracks.tab ? '<div class="w-[34px] shrink-0"></div>' : ''}<div class="flex-1 grid" style="grid-template-columns: repeat(${rowCols}, minmax(0, 1fr));">`;
+            html += `<div class="flex items-center mt-0.5">${state.tracks.tab ? '<div class="w-[34px] shrink-0"></div>' : ''}<div class="flex-1 grid" style="grid-template-columns: ${rowMeasureGridCols(rowItems)};">`;
             rowItems.forEach(({ measure }) => {
               html += `<div class="px-1 flex justify-end min-h-[16px]">${isBottomNav(measure.navSign) ? renderNavLabel(measure.navSign) : ''}</div>`;
             });
@@ -4793,14 +4802,24 @@
         pageRows.forEach((row, rOnPage) => {
           const rowItems = row.items;
           const cols = rowItems.length;
-          const mW = usableW / cols;
           const gridX0 = marginX + clefW;
+          const rowWeights = rowItems.map(({ m }) => getMeasureRowWeight(m));
+          const rowWeightSum = rowWeights.reduce((a, b) => a + b, 0) || 1;
+          const rowRects = [];
+          const barXs = [gridX0];
+          let rxAcc = gridX0;
+          rowWeights.forEach(wt => {
+            const rw = (wt / rowWeightSum) * usableW;
+            rowRects.push({ x: rxAcc, w: rw });
+            rxAcc += rw;
+            barXs.push(rxAcc);
+          });
 
           // LAYER 0: Section, Custom Text, Segno/Coda, Volta
           const hasTop = rowItems.some(({ m }) => m.section || m.textNote || m.volta || m.navSign === 'segno' || m.navSign === 'coda' || m.navSign === 'toCoda');
           if (hasTop) {
             rowItems.forEach(({ m }, ci) => {
-              const mx = gridX0 + ci * mW;
+              const { x: mx, w: mW } = rowRects[ci];
               let ty = y;
               if (m.section) {
                 ctx.font = 'bold 17px "Noto Sans TC", sans-serif';
@@ -4843,13 +4862,13 @@
               ctx.fillText(String(rowItems[0].mIdx + 1), gridX0, y - 5);
               // Vertical measure barlines for chord-only sheet
               for (let b = 0; b <= cols; b++) {
-                const bx = gridX0 + b * mW;
+                const bx = barXs[b];
                 ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 2;
                 ctx.beginPath(); ctx.moveTo(bx, y - 2); ctx.lineTo(bx, y + chordRowH - 6); ctx.stroke();
               }
             }
             rowItems.forEach(({ m, mIdx }, ci) => {
-              const mx = gridX0 + ci * mW;
+              const { x: mx, w: mW } = rowRects[ci];
               if (chordOnlyBars && m.repeatStart) {
                 ctx.fillStyle = '#0f172a';
                 ctx.fillRect(mx, y - 2, 4.5, chordRowH - 4);
@@ -4929,13 +4948,13 @@
 
             // Measure barlines (omit b = 0 so the first measure of each row has no extra barline after TAB clef)
             for (let b = 1; b <= cols; b++) {
-              const bx = gridX0 + b * mW;
+              const bx = barXs[b];
               ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2;
               ctx.beginPath(); ctx.moveTo(bx, tabTop); ctx.lineTo(bx, tabTop + staffH); ctx.stroke();
             }
 
             rowItems.forEach(({ m, mIdx }, ci) => {
-              const mx = gridX0 + ci * mW;
+              const { x: mx, w: mW } = rowRects[ci];
               // Measure number ONLY on the first measure of each row, at the very front of the staff (above TAB clef)
               if (ci === 0) {
                 ctx.textAlign = 'left'; ctx.fillStyle = '#64748b'; ctx.font = 'bold 14px sans-serif';
@@ -5174,13 +5193,13 @@
             const jpBaseY = y + 26;
             // Measure barlines for Jianpu
             for (let b = 0; b <= cols; b++) {
-              const bx = gridX0 + b * mW;
+              const bx = barXs[b];
               ctx.strokeStyle = '#334155'; ctx.lineWidth = 1.8;
               ctx.beginPath(); ctx.moveTo(bx, jpBaseY - 22); ctx.lineTo(bx, jpBaseY + 12); ctx.stroke();
             }
 
             rowItems.forEach(({ m, mIdx }, ci) => {
-              const mx = gridX0 + ci * mW;
+              const { x: mx, w: mW } = rowRects[ci];
               const showJpTs = !showTab && (mIdx === 0 || Boolean(m.timeSig));
               if (showJpTs) {
                 const [jn, jd] = String(mIdx === 0 ? (m.effectiveTimeSig || m.timeSig || src.timeSig || '4/4') : m.timeSig).split('/');
@@ -5263,8 +5282,9 @@
                     nextX = mx + layout[bi + 1].cx;
                   } else if (ci + 1 < cols) {
                     const nextM = rowItems[ci + 1].m;
-                    const nLay = getProportionalLayout(nextM.jianpuBeats || [], mW);
-                    if (nLay.length) nextX = gridX0 + (ci + 1) * mW + nLay[0].cx;
+                    const nextRect = rowRects[ci + 1];
+                    const nLay = getProportionalLayout(nextM.jianpuBeats || [], nextRect.w);
+                    if (nLay.length) nextX = nextRect.x + nLay[0].cx;
                   } else {
                     nextX = mx + mW - 2;
                   }
@@ -5330,7 +5350,7 @@
           if (showLyrics) {
             const lyrY = y + 22;
             rowItems.forEach(({ m, mIdx }, ci) => {
-              const mx = gridX0 + ci * mW;
+              const { x: mx, w: mW } = rowRects[ci];
               const hasJp = measureHasJianpuMelody(m);
               if (hasJp) {
                 const lyrPadL = showTab
@@ -5363,7 +5383,7 @@
             rowItems.forEach(({ m }, ci) => {
               if (m.navSign === 'D.S.' || m.navSign === 'D.C.') {
                 ctx.textAlign = 'right'; ctx.fillStyle = '#0f172a'; ctx.font = 'italic bold 16px serif';
-                ctx.fillText(m.navSign, gridX0 + (ci + 1) * mW - 4, y + 12);
+                ctx.fillText(m.navSign, rowRects[ci].x + rowRects[ci].w - 4, y + 12);
               }
             });
             y += 22;
