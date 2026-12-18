@@ -86,7 +86,7 @@
     .jianpu-dot-below::after { content: '•'; position: absolute; bottom: -8px; left: 50%; transform: translateX(-50%); font-size: 10px; line-height: 1; }
     .jp-note-wrap { position: relative; display: inline-flex; align-items: baseline; justify-content: center; line-height: 1.1; padding: 0; }
     .jp-grace { font-size: 9px; font-weight: 800; color: #0f172a; position: relative; top: -6px; margin-right: 1px; border-bottom: 1.5px double #0f172a; line-height: 1; }
-    .jp-dot-rhs { font-size: 12px; font-weight: 900; color: #0f172a; margin-left: 1px; line-height: 1; }
+    .jp-dot-rhs { font-size: 8px; font-weight: 700; color: #0f172a; margin-left: 1.5px; line-height: 1; vertical-align: middle; }
     .jp-arc-overlay { position: absolute; top: -9px; left: 14px; width: 100%; height: 10px; pointer-events: none; overflow: visible; z-index: 5; }
     #scoreHandwritingOverlay {
       position: absolute; inset: 0; width: 100%; height: 100%; z-index: 30;
@@ -2076,13 +2076,18 @@
           const jIdx = Number(elA.dataset.jpDigitI);
           const arcType = resolveJianpuArcType(state.measures, mIdx, jIdx);
           if (arcType !== 'tie' && arcType !== 'slur') return;
-          const nextRef = getNextJianpuBeat(state.measures, mIdx, jIdx);
+          const curM = state.measures[mIdx];
+          let nextMIdx = mIdx, nextJIdx = jIdx + 1;
+          if (!curM || nextJIdx >= (curM.jianpuBeats || []).length) {
+            nextMIdx = mIdx + 1;
+            nextJIdx = 0;
+          }
           const rA = elA.getBoundingClientRect();
           const x1 = (rA.left + rA.width / 2 - rowRect.left) / scale;
           const topA = (rA.top - rowRect.top) / scale;
           const highA = Number(elA.dataset.jpHigh || 0);
           let x2, topB, highB;
-          const elB = nextRef ? rowEl.querySelector(`[data-jp-digit-m="${nextRef.mIdx}"][data-jp-digit-i="${nextRef.jIdx}"]`) : null;
+          const elB = rowEl.querySelector(`[data-jp-digit-m="${nextMIdx}"][data-jp-digit-i="${nextJIdx}"]`);
           if (elB) {
             const rB = elB.getBoundingClientRect();
             x2 = (rB.left + rB.width / 2 - rowRect.left) / scale;
@@ -5416,7 +5421,7 @@
                 }
                 // Dotted note
                 if (jb.dotted) {
-                  ctx.beginPath(); ctx.arc(bx + 12, jpBaseY - 6, 2.3, 0, Math.PI * 2); ctx.fill();
+                  ctx.beginPath(); ctx.arc(bx + 11, jpBaseY - 6, 1.6, 0, Math.PI * 2); ctx.fill();
                 }
                 // High octave dot(s) directly above number (1 dot = ^, 2 stacked dots = ^^)
                 if (highDots >= 1) {
