@@ -2246,35 +2246,37 @@
           // LAYER 4: INDEPENDENT LYRICS TRACK (NEVER BARLINES)
           if (state.tracks.lyrics) {
             html += `<div class="flex items-center mt-1">${state.tracks.tab ? '<div class="w-[34px] shrink-0"></div>' : ''}<div class="flex-1 grid" style="grid-template-columns: repeat(${rowCols}, minmax(0, 1fr));">`;
-            rowItems.forEach(({ measure, mIdx }) => {
+            rowItems.forEach(({ measure, mIdx }, offset) => {
               const hasJp = state.tracks.jianpu && measureHasJianpuMelody(measure);
               if (hasJp) {
                 autoAlignLyricsToJianpu(mIdx);
                 while (measure.lyricBeats.length < measure.jianpuBeats.length) measure.lyricBeats.push(createLyricSlot(''));
-                const lyrTsPad = state.tracks.tab
-                  ? (measure.timeSig ? (measure.repeatStart ? 'pl-[36px] pr-1' : 'pl-[26px] pr-1') : 'px-1')
-                  : ((mIdx === 0 || Boolean(measure.timeSig)) ? 'pl-[26px] pr-1' : 'px-1');
-                html += `<div class="grid ${lyrTsPad}" style="grid-template-columns: ${trackGridCols(measure.jianpuBeats)};">`;
+                const isDenseLyr = measure.jianpuBeats.length >= 10;
+                const showLyrTsSpacer = !state.tracks.tab && (mIdx === 0 || Boolean(measure.timeSig));
+                const lyrGridPadCls = (state.tracks.tab && measure.timeSig)
+                  ? (measure.repeatStart ? 'pl-[36px] pr-0.5' : 'pl-[26px] pr-0.5')
+                  : (isDenseLyr ? 'px-0.5' : 'px-1');
+                html += `<div class="flex items-stretch border-r-[1.5px] border-transparent ${offset === 0 ? 'border-l-[1.5px]' : ''}">${showLyrTsSpacer ? '<div class="shrink-0 w-[22px]"></div>' : ''}<div class="flex-1 grid ${lyrGridPadCls}" style="grid-template-columns: ${trackGridCols(measure.jianpuBeats)};">`;
                 measure.jianpuBeats.forEach((jb, lIdx) => {
                   const lb = measure.lyricBeats[lIdx] || createLyricSlot('');
                   const skipped = isJianpuLyricSkipped(measure, lIdx, mIdx);
+                  const isNarrowLyr = isDenseLyr || jb.dur === '16' || jb.dur === '16s' || jb.dur === '8t';
+                  const lyricCellAlign = isNarrowLyr ? 'justify-center pl-0' : 'justify-start pl-1.5';
                   if (skipped) {
-                    html += `<div class="beat-col pl-1.5 min-h-[24px] select-none pointer-events-none"></div>`;
+                    html += `<div class="beat-col ${lyricCellAlign} min-h-[24px] select-none pointer-events-none"></div>`;
                   } else {
                     const isSel = state.activeMode === 'lyrics' && state.selected.measureIdx === mIdx && state.selected.lyricIdx === lIdx;
-                    const isTight = jb.dur === '16' || jb.dur === '16s' || jb.dur === '8t';
                     const lyricText = lb.lyric || '';
                     const lyricDisp = lyricText ? lyricText.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') : '·';
-                    const lyricCellPad = isTight ? 'pl-0 justify-center' : 'pl-1.5';
                     const lyricFontCls = 'text-xs sm:text-[13px]';
-                    html += `<div class="beat-col ${isSel ? 'selected-lyric' : ''} relative ${lyricCellPad} min-h-[24px] flex items-center overflow-visible" data-track="lyrics" data-m="${mIdx}" data-i="${lIdx}">
+                    html += `<div class="beat-col ${isSel ? 'selected-lyric' : ''} relative ${lyricCellAlign} min-h-[24px] flex items-center overflow-visible" data-track="lyrics" data-m="${mIdx}" data-i="${lIdx}">
                       <span data-lyric-disp-m="${mIdx}" data-lyric-disp-i="${lIdx}" class="pointer-events-none block whitespace-nowrap leading-snug ${lyricFontCls} font-medium ${lyricText ? 'text-slate-900' : 'text-slate-200'}">${lyricDisp}</span>
                       <input type="text" data-lyric-m="${mIdx}" data-lyric-i="${lIdx}" value="${lyricText.replace(/"/g,'&quot;')}" placeholder="·"
                         class="absolute inset-0 w-full h-full opacity-0 focus:opacity-100 focus:z-20 focus:w-auto focus:min-w-[32px] focus:px-1 focus:bg-white focus:shadow-sm focus:border-b focus:border-rose-400 focus:outline-none rounded-sm text-left ${lyricFontCls} font-medium text-slate-900 placeholder:text-slate-300" />
                     </div>`;
                   }
                 });
-                html += `</div>`;
+                html += `</div></div>`;
               } else {
                 const freeTxt = (typeof measure.freeLyric === 'string') ? measure.freeLyric : (measure.lyricBeats || []).map(x => x.lyric || '').join('');
                 const dx = measure.freeLyricDx || 0;
