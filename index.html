@@ -1968,10 +1968,7 @@
       const octCls = highDots === 2 ? 'jianpu-dot-above-2' : (highDots === 1 ? 'jianpu-dot-above' : (isLow ? 'jianpu-dot-below' : ''));
       const graceHtml = beat?.grace ? `<span class="jp-grace">${beat.grace}</span>` : '';
       const dotHtml = beat?.dotted ? `<span class="jp-dot-rhs">•</span>` : '';
-      const arcType = (mIdx !== undefined && jIdx !== undefined) ? resolveJianpuArcType(state.measures, mIdx, jIdx) : (beat?.arc || '');
-      const arcHtml = (arcType === 'tie' || arcType === 'slur')
-        ? `<svg class="jp-arc-overlay" viewBox="0 0 100 14" preserveAspectRatio="none"><path d="M 4 12 Q 50 -2 96 12" fill="none" stroke="${arcType === 'tie' ? '#0f172a' : '#0369a1'}" stroke-width="1.8" /></svg>` : '';
-      return `${arcHtml}<span class="jp-note-wrap">${graceHtml}${accHtml}<span class="relative inline-block font-bold text-slate-900 ${octCls}">${s}</span>${dotHtml}</span>`;
+      return `<span class="jp-note-wrap">${graceHtml}${accHtml}<span class="relative inline-block font-bold text-slate-900 ${octCls}" data-jp-digit-m="${mIdx}" data-jp-digit-i="${jIdx}" data-jp-high="${highDots}">${s}</span>${dotHtml}</span>`;
     }
 
     // =========================================================================
@@ -2059,6 +2056,53 @@
         `<span class="text-slate-400 ml-auto hidden sm:inline">和弦、六線譜、簡譜、歌詞各自獨立拍點，點擊對應軌道即切換輸入模式</span>`;
       container.querySelectorAll('[data-quick-track]').forEach(btn => {
         btn.addEventListener('click', () => { state.tracks[btn.dataset.quickTrack] = !state.tracks[btn.dataset.quickTrack]; syncTrackCheckboxes(); saveState(); renderScore(); });
+      });
+    }
+
+    function drawJianpuRowArcs() {
+      const scale = (state.zoom || 100) / 100 || 1;
+      document.querySelectorAll('.jp-row-wrap').forEach(rowEl => {
+        const svg = rowEl.querySelector('.jp-row-arcs-svg');
+        if (!svg) return;
+        const rowRect = rowEl.getBoundingClientRect();
+        if (!rowRect.width) return;
+        const rowW = rowRect.width / scale;
+        const rowH = rowRect.height / scale;
+        svg.setAttribute('viewBox', `0 0 ${rowW.toFixed(1)} ${rowH.toFixed(1)}`);
+        const digits = rowEl.querySelectorAll('[data-jp-digit-m]');
+        let paths = '';
+        digits.forEach(elA => {
+          const mIdx = Number(elA.dataset.jpDigitM);
+          const jIdx = Number(elA.dataset.jpDigitI);
+          const arcType = resolveJianpuArcType(state.measures, mIdx, jIdx);
+          if (arcType !== 'tie' && arcType !== 'slur') return;
+          const nextRef = getNextJianpuBeat(state.measures, mIdx, jIdx);
+          const rA = elA.getBoundingClientRect();
+          const x1 = (rA.left + rA.width / 2 - rowRect.left) / scale;
+          const topA = (rA.top - rowRect.top) / scale;
+          const highA = Number(elA.dataset.jpHigh || 0);
+          let x2, topB, highB;
+          const elB = nextRef ? rowEl.querySelector(`[data-jp-digit-m="${nextRef.mIdx}"][data-jp-digit-i="${nextRef.jIdx}"]`) : null;
+          if (elB) {
+            const rB = elB.getBoundingClientRect();
+            x2 = (rB.left + rB.width / 2 - rowRect.left) / scale;
+            topB = (rB.top - rowRect.top) / scale;
+            highB = Number(elB.dataset.jpHigh || 0);
+          } else {
+            x2 = Math.min(rowW - 2, x1 + 22);
+            topB = topA;
+            highB = highA;
+          }
+          const maxHigh = Math.max(highA, highB);
+          const yBase = Math.min(topA, topB) - (maxHigh >= 2 ? 12 : (maxHigh === 1 ? 8 : 2));
+          const span = Math.max(8, x2 - x1);
+          const lift = Math.min(11, Math.max(5.5, span * 0.22));
+          const sx = x1 + Math.min(2.5, span * 0.12);
+          const ex = x2 - Math.min(2.5, span * 0.12);
+          const mx = (sx + ex) / 2;
+          paths += `<path d="M ${sx.toFixed(1)} ${yBase.toFixed(1)} Q ${mx.toFixed(1)} ${(yBase - lift).toFixed(1)} ${ex.toFixed(1)} ${yBase.toFixed(1)}" fill="none" stroke="#0f172a" stroke-width="1.45" stroke-linecap="round" />`;
+        });
+        svg.innerHTML = paths;
       });
     }
 
@@ -2311,7 +2355,7 @@
 
           // LAYER 3: INDEPENDENT JIANPU TRACK (WITH BARLINES & CONNECTED UNDERLINES)
           if (state.tracks.jianpu) {
-            html += `<div class="flex items-center mt-4">${state.tracks.tab ? '<div class="w-[34px] shrink-0"></div>' : ''}<div class="flex-1 grid" style="grid-template-columns: ${rowMeasureGridCols(rowItems)};">`;
+            html += `<div class="jp-row-wrap relative flex items-center mt-4">${state.tracks.tab ? '<div class="w-[34px] shrink-0"></div>' : ''}<div class="flex-1 grid" style="grid-template-columns: ${rowMeasureGridCols(rowItems)};">`;
             rowItems.forEach(({ measure, mIdx }, offset) => {
               const showJpTs = !state.tracks.tab && (mIdx === 0 || Boolean(measure.timeSig));
               const jpTsStr = mIdx === 0 ? (getMeasureTimeSig(measure) || '4/4') : measure.timeSig;
@@ -2336,7 +2380,7 @@
               });
               html += `${renderJianpuBeamSVG(measure.jianpuBeats, measure, jpBeamPadPx, jpBeamPadR)}</div></div>`;
             });
-            html += `</div></div>`;
+            html += `</div><svg class="jp-row-arcs-svg pointer-events-none absolute inset-0 w-full h-full overflow-visible z-10"></svg></div>`;
           }
 
           // LAYER 4: INDEPENDENT LYRICS TRACK — 2 LINES (Verse 1 + Verse 2 / Repeat)
@@ -2415,6 +2459,7 @@
       });
 
       container.innerHTML = html;
+      drawJianpuRowArcs();
       renderActiveTrackPills();
       if (state.handwritingMode) requestAnimationFrame(() => resizeScoreOverlay(false));
 
@@ -4206,7 +4251,7 @@
         state.measures.forEach(m => m.chords.forEach(cs => { if (cs.chord && formatChord(cs.chord, state.key, 'name') === diagEditor.chordName) delete cs.chord.customVoicing; }));
         saveState(); renderChordBuilder(); renderScore(); document.getElementById('diagramModal').classList.add('hidden');
       });
-      window.addEventListener('resize', () => { if (state.handwritingMode) resizeScoreOverlay(true); });
+      window.addEventListener('resize', () => { drawJianpuRowArcs(); if (state.handwritingMode) resizeScoreOverlay(true); });
     }
 
     // =========================================================================
@@ -5387,25 +5432,44 @@
                   const lowY = jpBaseY + (has2 ? 18 : (has1 ? 13 : 8));
                   ctx.beginPath(); ctx.arc(bx, lowY, 2.6, 0, Math.PI * 2); ctx.fill();
                 }
-                // Tie / Slur arc to next note (auto-resolved by pitch equality)
+                // Tie / Slur arc to next note (unified black ink, exact center-to-center across barlines & timeSigs)
                 const expArcType = resolveJianpuArcType(src.measures || [], mIdx, bi);
                 if (expArcType === 'tie' || expArcType === 'slur') {
                   let nextX = bx + 28;
+                  let nextHigh = 0;
+                  const getHighOf = (b) => {
+                    if (!b) return 0;
+                    const bs = String(b.jianpu || '');
+                    if (b.octave === 2 || bs.endsWith('^^')) return 2;
+                    if (b.octave === 1 || bs.endsWith('^')) return 1;
+                    return 0;
+                  };
                   if (bi + 1 < jpBeats.length) {
                     nextX = mx + layout[bi + 1].cx;
+                    nextHigh = getHighOf(jpBeats[bi + 1]);
                   } else if (ci + 1 < cols) {
                     const nextM = rowItems[ci + 1].m;
                     const nextRect = rowRects[ci + 1];
-                    const nLay = getProportionalLayout(nextM.jianpuBeats || [], nextRect.w);
-                    if (nLay.length) nextX = nextRect.x + nLay[0].cx;
+                    const nextShowJpTs = !showTab && Boolean(nextM.timeSig);
+                    const nextPadL = showTab
+                      ? ((nextM.repeatStart ? 24 : 10) + (Boolean(nextM.timeSig) ? 32 : 0))
+                      : (nextShowJpTs ? 28 : 0);
+                    const nextPadR = showTab ? (nextM.repeatEnd ? 24 : 8) : 4;
+                    const nLay = getProportionalLayout(nextM.jianpuBeats || [], Math.max(40, nextRect.w - nextPadL - nextPadR));
+                    if (nLay.length) nextX = nextRect.x + nextPadL + nLay[0].cx;
+                    nextHigh = getHighOf(nextM.jianpuBeats?.[0]);
                   } else {
                     nextX = mx + mW - 2;
                   }
-                  const arcY = highDots === 2 ? (jpBaseY - 35) : (highDots === 1 ? (jpBaseY - 29) : (jpBaseY - 21));
-                  ctx.strokeStyle = expArcType === 'tie' ? '#0f172a' : '#0369a1'; ctx.lineWidth = 1.7;
+                  const maxArcHigh = Math.max(highDots, nextHigh);
+                  const arcY = maxArcHigh >= 2 ? (jpBaseY - 35) : (maxArcHigh === 1 ? (jpBaseY - 29) : (jpBaseY - 21));
+                  const span = Math.max(12, nextX - bx);
+                  const lift = Math.min(15, Math.max(9, span * 0.2));
+                  const inset = Math.min(3.5, span * 0.12);
+                  ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.7; ctx.lineCap = 'round';
                   ctx.beginPath();
-                  ctx.moveTo(bx + 3, arcY);
-                  ctx.quadraticCurveTo((bx + nextX) / 2, arcY - 13, nextX - 3, arcY);
+                  ctx.moveTo(bx + inset, arcY);
+                  ctx.quadraticCurveTo((bx + nextX) / 2, arcY - lift, nextX - inset, arcY);
                   ctx.stroke();
                 }
               });
