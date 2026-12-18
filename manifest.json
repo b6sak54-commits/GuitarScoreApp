@@ -1,6 +1,6 @@
 {
   "name": "Guitar Pro iPad — 吉他打譜與手寫辨識工作室",
-  "short_name": "Guitar Pro",
+  "short_name": "GuitarScoreApp",
   "description": "iPad 優先的吉他打譜工作室，支援和弦指法圖、六線譜、簡譜、歌詞對齊、Apple Pencil 手寫與 A4 匯出。",
   "start_url": "./index.html",
   "display": "standalone",

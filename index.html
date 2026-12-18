@@ -83,7 +83,7 @@
     .jianpu-dot-above-2::before { content: '•'; position: absolute; top: -7px; left: 50%; transform: translateX(-50%); font-size: 9.5px; line-height: 1; }
     .jianpu-dot-above-2::after { content: '•'; position: absolute; top: -13px; left: 50%; transform: translateX(-50%); font-size: 9.5px; line-height: 1; }
     .jianpu-dot-below::after { content: '•'; position: absolute; bottom: -8px; left: 50%; transform: translateX(-50%); font-size: 10px; line-height: 1; }
-    .jp-note-wrap { position: relative; display: inline-flex; align-items: baseline; justify-content: center; line-height: 1.1; padding: 0 2px; }
+    .jp-note-wrap { position: relative; display: inline-flex; align-items: baseline; justify-content: center; line-height: 1.1; padding: 0; }
     .jp-grace { font-size: 9px; font-weight: 800; color: #0f172a; position: relative; top: -6px; margin-right: 1px; border-bottom: 1.5px double #0f172a; line-height: 1; }
     .jp-dot-rhs { font-size: 12px; font-weight: 900; color: #0f172a; margin-left: 1px; line-height: 1; }
     .jp-arc-overlay { position: absolute; top: -9px; left: 14px; width: 100%; height: 10px; pointer-events: none; overflow: visible; z-index: 5; }
@@ -158,7 +158,7 @@
   <meta name="theme-color" content="#0f172a" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Guitar Pro" />
+  <meta name="apple-mobile-web-app-title" content="GuitarScoreApp" />
   <link rel="apple-touch-icon" href="./icon-512.png" />
 </head>
 <body class="flex flex-col h-screen w-screen overflow-hidden select-none">
@@ -1854,14 +1854,14 @@
       return svg + `</svg>`;
     }
 
-    function renderJianpuBeamSVG(jpBeats, measure = null, padLeftPx = 4) {
+    function renderJianpuBeamSVG(jpBeats, measure = null, padLeftPx = 4, padRightPx = 4) {
       if (!jpBeats.length) return '';
       const W = 200, H = 8;
       const layout = getProportionalLayout(jpBeats, W);
-      const xOf = (i) => layout[i].cx, padOf = (i) => Math.min(7.5, layout[i].width * 0.34);
+      const xOf = (i) => layout[i].cx, padOf = (i) => Math.min(5.8, layout[i].width * 0.36);
       const groups = getBeatGroupsFromTrack(jpBeats, measure);
       if (!groups.length) return '';
-      const totalPadPx = padLeftPx + 4;
+      const totalPadPx = padLeftPx + padRightPx;
       let svg = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" class="pointer-events-none absolute bottom-0.5 h-[8px] block" style="left: ${padLeftPx}px; width: calc(100% - ${totalPadPx}px);">`;
       let topBrackets = '';
       groups.forEach(g => {
@@ -1881,7 +1881,15 @@
           const leftPct = (gx1 / W) * 100;
           const widthPct = Math.max(4, ((gx2 - gx1) / W) * 100);
           const num = isSextuplet ? '6' : '3';
-          topBrackets += `<div class="pointer-events-none absolute -top-1.5 h-3 flex items-center justify-center z-10" style="left: calc(${padLeftPx}px + (100% - ${totalPadPx}px) * ${(leftPct / 100).toFixed(4)}); width: calc((100% - ${totalPadPx}px) * ${(widthPct / 100).toFixed(4)});">
+          const maxHigh = Math.max(0, ...g.map(it => {
+            const b = jpBeats[it.idx];
+            const s = String(b?.jianpu || '');
+            if (b?.octave === 2 || s.endsWith('^^')) return 2;
+            if (b?.octave === 1 || s.endsWith('^')) return 1;
+            return 0;
+          }));
+          const bracketTopPx = maxHigh >= 2 ? -21 : (maxHigh === 1 ? -15 : -10);
+          topBrackets += `<div class="pointer-events-none absolute h-3 flex items-center justify-center z-10" style="top: ${bracketTopPx}px; left: calc(${padLeftPx}px + (100% - ${totalPadPx}px) * ${(leftPct / 100).toFixed(4)}); width: calc((100% - ${totalPadPx}px) * ${(widthPct / 100).toFixed(4)});">
             <svg class="absolute inset-0 w-full h-full overflow-visible" viewBox="0 0 100 12" preserveAspectRatio="none">
               <path d="M 2 11 Q 16 2 38 3" fill="none" stroke="#0f172a" stroke-width="1.45" stroke-linecap="round"/>
               <path d="M 62 3 Q 84 2 98 11" fill="none" stroke="#0f172a" stroke-width="1.45" stroke-linecap="round"/>
@@ -2208,7 +2216,7 @@
 
           // LAYER 3: INDEPENDENT JIANPU TRACK (WITH BARLINES & CONNECTED UNDERLINES)
           if (state.tracks.jianpu) {
-            html += `<div class="flex items-center mt-3.5">${state.tracks.tab ? '<div class="w-[34px] shrink-0"></div>' : ''}<div class="flex-1 grid" style="grid-template-columns: repeat(${rowCols}, minmax(0, 1fr));">`;
+            html += `<div class="flex items-center mt-4">${state.tracks.tab ? '<div class="w-[34px] shrink-0"></div>' : ''}<div class="flex-1 grid" style="grid-template-columns: repeat(${rowCols}, minmax(0, 1fr));">`;
             rowItems.forEach(({ measure, mIdx }, offset) => {
               const showJpTs = !state.tracks.tab && (mIdx === 0 || Boolean(measure.timeSig));
               const jpTsStr = mIdx === 0 ? (getMeasureTimeSig(measure) || '4/4') : measure.timeSig;
@@ -2217,14 +2225,20 @@
               const tsBadgeHtml = jpTsParts
                 ? `<div class="shrink-0 w-[22px] flex items-center justify-center pl-0.5"><span class="flex flex-col items-center font-serif font-black text-[11.5px] leading-[12px] pointer-events-none ${isMidTs ? 'text-amber-700 border border-amber-300 bg-white/95 px-1 py-0.5 rounded' : 'text-slate-900'}"><span>${jpTsParts[0]}</span><span>${jpTsParts[1]}</span></span></div>`
                 : '';
-              const jpGridPadCls = (state.tracks.tab && measure.timeSig) ? (measure.repeatStart ? 'pl-[36px] pr-1' : 'pl-[26px] pr-1') : 'px-1';
-              const jpBeamPadPx = (state.tracks.tab && measure.timeSig) ? (measure.repeatStart ? 36 : 26) : 4;
+              const isDenseJp = measure.jianpuBeats.length >= 10;
+              const jpGridPadCls = (state.tracks.tab && measure.timeSig)
+                ? (measure.repeatStart ? 'pl-[36px] pr-0.5' : 'pl-[26px] pr-0.5')
+                : (isDenseJp ? 'px-0.5' : 'px-1');
+              const jpBeamPadPx = (state.tracks.tab && measure.timeSig) ? (measure.repeatStart ? 36 : 26) : (isDenseJp ? 2 : 4);
+              const jpBeamPadR = ((state.tracks.tab && measure.timeSig) || isDenseJp) ? 2 : 4;
               html += `<div class="relative flex items-stretch border-r-[1.5px] border-slate-800 ${offset === 0 ? 'border-l-[1.5px]' : ''}">${!state.tracks.tab && offset === 0 ? `<span class="absolute -top-3 left-1 text-[9px] font-bold text-slate-400 select-none">${mIdx + 1}</span>` : ''}${tsBadgeHtml}<div class="relative flex-1 grid ${jpGridPadCls} pb-1.5" style="grid-template-columns: ${trackGridCols(measure.jianpuBeats)};">`;
               measure.jianpuBeats.forEach((jb, jIdx) => {
                 const isSel = state.activeMode === 'jianpu' && state.selected.measureIdx === mIdx && state.selected.jianpuIdx === jIdx;
-                html += `<div class="beat-col ${isSel ? 'selected-jianpu' : 'hover:bg-emerald-50/50'} relative h-7 flex items-center justify-start pl-1.5 text-[13px] font-mono cursor-pointer" data-hw-zone="jianpu" data-track="jianpu" data-m="${mIdx}" data-i="${jIdx}">${formatJianpuHTML(jb, mIdx, jIdx)}</div>`;
+                const isNarrowJp = isDenseJp || jb.dur === '16' || jb.dur === '16s' || jb.dur === '8t';
+                const jpAlignCls = isNarrowJp ? 'justify-center pl-0 tracking-tighter' : 'justify-start pl-1.5';
+                html += `<div class="beat-col ${isSel ? 'selected-jianpu' : 'hover:bg-emerald-50/50'} relative h-7 flex items-center ${jpAlignCls} text-[13px] font-mono cursor-pointer" data-hw-zone="jianpu" data-track="jianpu" data-m="${mIdx}" data-i="${jIdx}">${formatJianpuHTML(jb, mIdx, jIdx)}</div>`;
               });
-              html += `${renderJianpuBeamSVG(measure.jianpuBeats, measure, jpBeamPadPx)}</div></div>`;
+              html += `${renderJianpuBeamSVG(measure.jianpuBeats, measure, jpBeamPadPx, jpBeamPadR)}</div></div>`;
             });
             html += `</div></div>`;
           }
@@ -2251,8 +2265,8 @@
                     const isTight = jb.dur === '16' || jb.dur === '16s' || jb.dur === '8t';
                     const lyricText = lb.lyric || '';
                     const lyricDisp = lyricText ? lyricText.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') : '·';
-                    const lyricCellPad = isTight ? 'pl-0.5' : 'pl-1.5';
-                    const lyricFontCls = isTight ? 'text-[11px] sm:text-[11.5px]' : 'text-xs sm:text-[13px]';
+                    const lyricCellPad = isTight ? 'pl-0 justify-center' : 'pl-1.5';
+                    const lyricFontCls = 'text-xs sm:text-[13px]';
                     html += `<div class="beat-col ${isSel ? 'selected-lyric' : ''} relative ${lyricCellPad} min-h-[24px] flex items-center overflow-visible" data-track="lyrics" data-m="${mIdx}" data-i="${lIdx}">
                       <span data-lyric-disp-m="${mIdx}" data-lyric-disp-i="${lIdx}" class="pointer-events-none block whitespace-nowrap leading-snug ${lyricFontCls} font-medium ${lyricText ? 'text-slate-900' : 'text-slate-200'}">${lyricDisp}</span>
                       <input type="text" data-lyric-m="${mIdx}" data-lyric-i="${lIdx}" value="${lyricText.replace(/"/g,'&quot;')}" placeholder="·"
@@ -5264,16 +5278,20 @@
               // Jianpu connected underlines (8th single, 16th double, tuplets)
               const ul1Y = jpBaseY + 6, ul2Y = jpBaseY + 11.5;
               getBeatGroupsFromTrack(jpBeats, m).forEach(g => {
-                const x1 = mx + layout[g[0].idx].cx - 10;
-                const x2 = mx + layout[g[g.length - 1].idx].cx + 10;
+                const p0 = Math.min(9, layout[g[0].idx].width * 0.4);
+                const p1 = Math.min(9, layout[g[g.length - 1].idx].width * 0.4);
+                const x1 = mx + layout[g[0].idx].cx - p0;
+                const x2 = mx + layout[g[g.length - 1].idx].cx + p1;
                 ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2.2;
                 ctx.beginPath(); ctx.moveTo(x1, ul1Y); ctx.lineTo(x2, ul1Y); ctx.stroke();
 
                 let run = [];
                 const flush16 = () => {
                   if (!run.length) return;
-                  const rx1 = mx + layout[run[0].idx].cx - 9;
-                  const rx2 = mx + layout[run[run.length - 1].idx].cx + 9;
+                  const rp0 = Math.min(8.5, layout[run[0].idx].width * 0.4);
+                  const rp1 = Math.min(8.5, layout[run[run.length - 1].idx].width * 0.4);
+                  const rx1 = mx + layout[run[0].idx].cx - rp0;
+                  const rx2 = mx + layout[run[run.length - 1].idx].cx + rp1;
                   ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(rx1, ul2Y); ctx.lineTo(rx2, ul2Y); ctx.stroke();
                   run = [];
                 };
@@ -5282,7 +5300,14 @@
 
                 if (g.every(it => it.dur === '8t') || g.every(it => it.dur === '16s')) {
                   const midX = (x1 + x2) / 2;
-                  const topY = jpBaseY - 26;
+                  const maxHigh = Math.max(0, ...g.map(it => {
+                    const b = jpBeats[it.idx];
+                    const s = String(b?.jianpu || '');
+                    if (b?.octave === 2 || s.endsWith('^^')) return 2;
+                    if (b?.octave === 1 || s.endsWith('^')) return 1;
+                    return 0;
+                  }));
+                  const topY = maxHigh >= 2 ? (jpBaseY - 40) : (maxHigh === 1 ? (jpBaseY - 34) : (jpBaseY - 28));
                   const lbl = g.every(it => it.dur === '16s') ? '6' : '3';
                   ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.6;
                   ctx.beginPath();
@@ -5314,8 +5339,7 @@
                 (m.jianpuBeats || []).forEach((jb, bi) => {
                   const lb = m.lyricBeats?.[bi];
                   if (lb?.lyric && !isJianpuLyricSkipped(m, bi, mIdx, src.measures || [])) {
-                    const isTight = jb?.dur === '16' || jb?.dur === '16s' || jb?.dur === '8t';
-                    ctx.textAlign = 'center'; ctx.fillStyle = '#1e293b'; ctx.font = `500 ${isTight ? 17 : 20}px "Noto Sans TC", sans-serif`;
+                    ctx.textAlign = 'center'; ctx.fillStyle = '#1e293b'; ctx.font = '500 20px "Noto Sans TC", sans-serif';
                     ctx.fillText(lb.lyric, mx + layout[bi].cx, lyrY);
                   }
                 });
