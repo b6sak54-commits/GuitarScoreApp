@@ -2058,7 +2058,7 @@
               const chordTsStr = mIdx === 0 ? (getMeasureTimeSig(measure) || '4/4') : measure.timeSig;
               const chordTsParts = showChordTs ? String(chordTsStr || '4/4').split('/') : null;
               const chordPadCls = state.tracks.tab
-                ? (measure.timeSig ? (measure.repeatStart ? 'pl-[36px] pr-1' : 'pl-[26px] pr-1') : 'px-1')
+                ? ((offset > 0 && measure.timeSig) ? (measure.repeatStart ? 'pl-[36px] pr-1' : 'pl-[26px] pr-1') : 'px-1')
                 : ((mIdx === 0 || Boolean(measure.timeSig)) ? 'pl-[26px] pr-1' : 'px-1');
               html += `<div class="relative grid ${chordPadCls} items-stretch ${chordOnlyBarCls(offset)}" style="grid-template-columns: ${trackGridCols(measure.chords)};">`;
               if (!state.tracks.tab && !state.tracks.jianpu && offset === 0) html += `<span class="absolute -top-3 left-1 text-[9px] font-bold text-slate-400 select-none">${mIdx + 1}</span>`;
@@ -2090,11 +2090,13 @@
           // LAYER 2: INDEPENDENT TAB TRACK (6 LINES + FLUSH BARLINES + SVG BEAMS)
           if (state.tracks.tab) {
             html += `<div class="flex items-stretch">`;
-            html += `<div class="tab-clef-col tab-staff-row relative flex items-center justify-center"><span class="absolute -top-3.5 left-0 text-[9px] font-bold text-slate-500 select-none">${rowItems[0].mIdx + 1}</span><div class="tab-staff-lines"></div><div class="relative z-10 flex items-center gap-0.5 bg-white/85 px-0.5"><div class="flex flex-col items-center justify-center font-serif font-extrabold text-[13px] leading-[15px] text-slate-900"><span>T</span><span>A</span><span>B</span></div>${isFirstRowOverall ? `<div class="flex flex-col items-center justify-center font-serif font-black text-[13px] leading-[15px] text-slate-900 ml-0.5"><span>${(getMeasureTimeSig(state.measures[0]) || '4/4').split('/')[0]}</span><span>${(getMeasureTimeSig(state.measures[0]) || '4/4').split('/')[1]}</span></div>` : ''}</div></div>`;
+            const showClefTs = isFirstRowOverall || Boolean(rowItems[0]?.measure?.timeSig);
+            const clefTsParts = showClefTs ? String(rowItems[0]?.measure?.timeSig || getMeasureTimeSig(rowItems[0]?.measure) || '4/4').split('/') : null;
+            html += `<div class="tab-clef-col tab-staff-row relative flex items-center justify-center"><span class="absolute -top-3.5 left-0 text-[9px] font-bold text-slate-500 select-none">${rowItems[0].mIdx + 1}</span><div class="tab-staff-lines"></div><div class="relative z-10 flex items-center gap-0.5 bg-white/85 px-0.5"><div class="flex flex-col items-center justify-center font-serif font-extrabold text-[13px] leading-[15px] text-slate-900"><span>T</span><span>A</span><span>B</span></div>${clefTsParts ? `<div class="flex flex-col items-center justify-center font-serif font-black text-[13px] leading-[15px] text-slate-900 ml-0.5"><span>${clefTsParts[0]}</span><span>${clefTsParts[1]}</span></div>` : ''}</div></div>`;
             html += `<div class="flex-1 grid tab-staff-row" style="grid-template-columns: ${rowMeasureGridCols(rowItems)};"><div class="tab-staff-lines"></div>`;
-            rowItems.forEach(({ measure, mIdx }) => {
+            rowItems.forEach(({ measure, mIdx }, offset) => {
               const isPlayingM = state.playingMeasureIdx === mIdx;
-              const tsParts = measure.timeSig ? measure.timeSig.split('/') : null;
+              const tsParts = (offset > 0 && measure.timeSig) ? measure.timeSig.split('/') : null;
               const tsPadCls = tsParts ? (measure.repeatStart ? 'pl-[36px] pr-1' : 'pl-[26px] pr-1') : 'px-1';
               const tsLeftCls = measure.repeatStart ? 'left-3.5' : 'left-1';
               html += `<div class="tab-measure-cell grid ${tsPadCls} ${isPlayingM ? 'bg-sky-50/40' : ''}" style="grid-template-columns: ${trackGridCols(measure.tabBeats)};">
@@ -2216,8 +2218,8 @@
 
             // TAB SVG Stems & Beams
             html += `<div class="flex items-stretch h-[22px]"><div class="w-[34px] shrink-0"></div><div class="flex-1 grid" style="grid-template-columns: ${rowMeasureGridCols(rowItems)};">`;
-            rowItems.forEach(({ measure, mIdx }) => {
-              const tsPadCls = measure.timeSig ? (measure.repeatStart ? 'pl-[36px] pr-1' : 'pl-[26px] pr-1') : 'px-1';
+            rowItems.forEach(({ measure, mIdx }, offset) => {
+              const tsPadCls = (offset > 0 && measure.timeSig) ? (measure.repeatStart ? 'pl-[36px] pr-1' : 'pl-[26px] pr-1') : 'px-1';
               html += `<div class="relative ${tsPadCls}">${measure.isRestMeasure ? '' : renderTabBeamSVG(measure.tabBeats, measure)}<div class="absolute inset-0 grid ${tsPadCls}" style="grid-template-columns: ${trackGridCols(measure.tabBeats)};">${measure.tabBeats.map((_, tIdx) => `<div data-hw-zone="rhythm" data-m="${mIdx}" data-i="${tIdx}"></div>`).join('')}</div></div>`;
             });
             html += `</div></div>`;
@@ -2235,11 +2237,12 @@
                 ? `<div class="shrink-0 w-[22px] flex items-center justify-center pl-0.5"><span class="flex flex-col items-center font-serif font-black text-[11.5px] leading-[12px] pointer-events-none ${isMidTs ? 'text-amber-700 border border-amber-300 bg-white/95 px-1 py-0.5 rounded' : 'text-slate-900'}"><span>${jpTsParts[0]}</span><span>${jpTsParts[1]}</span></span></div>`
                 : '';
               const isDenseJp = measure.jianpuBeats.length >= 10;
-              const jpGridPadCls = (state.tracks.tab && measure.timeSig)
+              const hasInMeasureTabTs = state.tracks.tab && offset > 0 && Boolean(measure.timeSig);
+              const jpGridPadCls = hasInMeasureTabTs
                 ? (measure.repeatStart ? 'pl-[36px] pr-0.5' : 'pl-[26px] pr-0.5')
                 : (isDenseJp ? 'px-0.5' : 'px-1');
-              const jpBeamPadPx = (state.tracks.tab && measure.timeSig) ? (measure.repeatStart ? 36 : 26) : (isDenseJp ? 2 : 4);
-              const jpBeamPadR = ((state.tracks.tab && measure.timeSig) || isDenseJp) ? 2 : 4;
+              const jpBeamPadPx = hasInMeasureTabTs ? (measure.repeatStart ? 36 : 26) : (isDenseJp ? 2 : 4);
+              const jpBeamPadR = (hasInMeasureTabTs || isDenseJp) ? 2 : 4;
               html += `<div class="relative flex items-stretch border-r-[1.5px] border-slate-800 ${offset === 0 ? 'border-l-[1.5px]' : ''}">${!state.tracks.tab && offset === 0 ? `<span class="absolute -top-3 left-1 text-[9px] font-bold text-slate-400 select-none">${mIdx + 1}</span>` : ''}${tsBadgeHtml}<div class="relative flex-1 grid ${jpGridPadCls} pb-1.5" style="grid-template-columns: ${trackGridCols(measure.jianpuBeats)};">`;
               measure.jianpuBeats.forEach((jb, jIdx) => {
                 const isSel = state.activeMode === 'jianpu' && state.selected.measureIdx === mIdx && state.selected.jianpuIdx === jIdx;
@@ -2262,7 +2265,7 @@
                 while (measure.lyricBeats.length < measure.jianpuBeats.length) measure.lyricBeats.push(createLyricSlot(''));
                 const isDenseLyr = measure.jianpuBeats.length >= 10;
                 const showLyrTsSpacer = !state.tracks.tab && (mIdx === 0 || Boolean(measure.timeSig));
-                const lyrGridPadCls = (state.tracks.tab && measure.timeSig)
+                const lyrGridPadCls = (state.tracks.tab && offset > 0 && measure.timeSig)
                   ? (measure.repeatStart ? 'pl-[36px] pr-0.5' : 'pl-[26px] pr-0.5')
                   : (isDenseLyr ? 'px-0.5' : 'px-1');
                 html += `<div class="flex items-stretch border-r-[1.5px] border-transparent ${offset === 0 ? 'border-l-[1.5px]' : ''}">${showLyrTsSpacer ? '<div class="shrink-0 w-[22px]"></div>' : ''}<div class="flex-1 grid ${lyrGridPadCls}" style="grid-template-columns: ${trackGridCols(measure.jianpuBeats)};">`;
@@ -4896,7 +4899,7 @@
                 ctx.fillText(cd || '4', tsX, y + chordRowH * 0.72);
               }
               const chordPadL = showTab
-                ? ((m.repeatStart ? 24 : 10) + (mIdx > 0 && Boolean(m.timeSig) ? 32 : 0))
+                ? ((m.repeatStart ? 24 : 10) + (ci > 0 && Boolean(m.timeSig) ? 32 : 0))
                 : ((chordOnlyBars && m.repeatStart ? 24 : 0) + ((mIdx === 0 || Boolean(m.timeSig)) ? 28 : 0));
               const chordPadR = showTab ? (m.repeatEnd ? 24 : 8) : (chordOnlyBars && m.repeatEnd ? 24 : 4);
               const layout = getProportionalLayout(m.chords || [], Math.max(40, mW - chordPadL - chordPadR)).map(it => ({ ...it, cx: it.cx + chordPadL }));
@@ -4939,8 +4942,8 @@
             ctx.fillText('T', marginX + 19, tabTop + 20);
             ctx.fillText('A', marginX + 19, tabTop + 46);
             ctx.fillText('B', marginX + 19, tabTop + 72);
-            if (pIdx === 0 && rOnPage === 0) {
-              const [tn, td] = (rowItems[0]?.m?.effectiveTimeSig || rowItems[0]?.m?.timeSig || src.timeSig || '4/4').split('/');
+            if ((pIdx === 0 && rOnPage === 0) || Boolean(rowItems[0]?.m?.timeSig)) {
+              const [tn, td] = (rowItems[0]?.m?.timeSig || rowItems[0]?.m?.effectiveTimeSig || src.timeSig || '4/4').split('/');
               ctx.font = '900 20px monospace';
               ctx.fillText(tn || '4', marginX + 46, tabTop + 37);
               ctx.fillText(td || '4', marginX + 46, tabTop + 61);
@@ -4982,7 +4985,7 @@
               }
 
               // Mid-score Time Signature (e.g. 2/4 change or 4/4 restoration)
-              const showMidTs = Boolean(m.timeSig && mIdx > 0);
+              const showMidTs = Boolean(m.timeSig && ci > 0);
               if (showMidTs) {
                 const [mn, md] = String(m.timeSig).split('/');
                 const tsX = mx + (m.repeatStart ? 30 : 14);
@@ -5209,7 +5212,7 @@
                 ctx.fillText(jd || '4', tsX, jpBaseY + 10);
               }
               const jpPadL = showTab
-                ? ((m.repeatStart ? 24 : 10) + (mIdx > 0 && Boolean(m.timeSig) ? 32 : 0))
+                ? ((m.repeatStart ? 24 : 10) + (ci > 0 && Boolean(m.timeSig) ? 32 : 0))
                 : (showJpTs ? 28 : 0);
               const jpPadR = showTab ? (m.repeatEnd ? 24 : 8) : 4;
               const jpBeats = m.jianpuBeats || [];
@@ -5354,7 +5357,7 @@
               const hasJp = measureHasJianpuMelody(m);
               if (hasJp) {
                 const lyrPadL = showTab
-                  ? ((m.repeatStart ? 24 : 10) + (mIdx > 0 && Boolean(m.timeSig) ? 32 : 0))
+                  ? ((m.repeatStart ? 24 : 10) + (ci > 0 && Boolean(m.timeSig) ? 32 : 0))
                   : ((mIdx === 0 || Boolean(m.timeSig)) ? 28 : 0);
                 const lyrPadR = showTab ? (m.repeatEnd ? 24 : 8) : 4;
                 const layout = getProportionalLayout(m.jianpuBeats || [], Math.max(40, mW - lyrPadL - lyrPadR)).map(it => ({ ...it, cx: it.cx + lyrPadL }));
