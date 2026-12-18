@@ -27,6 +27,7 @@
       background-color: #ffffff;
       color: #111827;
       box-shadow: 0 12px 32px rgba(0, 0, 0, 0.38);
+      aspect-ratio: 210 / 297;
     }
     .gp-system { position: relative; }
     .tab-staff-row { position: relative; height: 84px; }
@@ -672,6 +673,10 @@
               <span class="text-xs font-extrabold text-rose-400">右手 · 歌詞輸入</span>
               <span class="text-[10px] text-slate-400">Enter 跳下一格</span>
             </div>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button id="lyricLine0Btn" class="seg-btn h-8 rounded-lg text-[11px] font-bold bg-rose-500 text-white shadow-sm">第 1 段歌詞</button>
+              <button id="lyricLine1Btn" class="seg-btn h-8 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-300 hover:bg-slate-700">第 2 段（反覆）</button>
+            </div>
             <div class="space-y-1.5">
               <label for="lyricQuickInput" class="text-[11px] font-bold text-slate-400 block">單格 / 目前選取小節輸入</label>
               <input id="lyricQuickInput" type="text" placeholder="單格輸入，按 Enter 跳下一格"
@@ -1237,7 +1242,9 @@
         chords: [createChordSlot('4'), createChordSlot('4'), createChordSlot('4'), createChordSlot('4')],
         tabBeats: [createTabSlot('4'), createTabSlot('4'), createTabSlot('4'), createTabSlot('4')],
         jianpuBeats: [createJianpuSlot('4','0'), createJianpuSlot('4','0'), createJianpuSlot('4','0'), createJianpuSlot('4','0')],
-        lyricBeats: [createLyricSlot(''), createLyricSlot(''), createLyricSlot(''), createLyricSlot('')]
+        lyricBeats: [createLyricSlot(''), createLyricSlot(''), createLyricSlot(''), createLyricSlot('')],
+        lyricBeats2: [createLyricSlot(''), createLyricSlot(''), createLyricSlot(''), createLyricSlot('')],
+        freeLyric2: '', freeLyricDx2: 0, lyricAutoAlign2: false
       };
     }
 
@@ -1564,30 +1571,59 @@
       return tokens;
     }
 
-    function autoAlignLyricsToJianpu(mIdx) {
+    function getLyricKeys(lineIdx) {
+      return lineIdx === 1
+        ? { beats: 'lyricBeats2', free: 'freeLyric2', auto: 'lyricAutoAlign2', dx: 'freeLyricDx2' }
+        : { beats: 'lyricBeats', free: 'freeLyric', auto: 'lyricAutoAlign', dx: 'freeLyricDx' };
+    }
+    function ensureMeasureLyrics2(m) {
+      if (!m) return;
+      if (!Array.isArray(m.lyricBeats2)) {
+        const len = Math.max(1, (m.jianpuBeats || []).length || 4);
+        m.lyricBeats2 = Array.from({ length: len }, () => createLyricSlot(''));
+      }
+      if (typeof m.freeLyric2 !== 'string') m.freeLyric2 = '';
+      if (typeof m.freeLyricDx2 !== 'number') m.freeLyricDx2 = 0;
+    }
+    function rowHasLyricLine2(row) {
+      const getM = (it) => it.measure || it.m;
+      return (row?.items || []).some(it => {
+        const m = getM(it);
+        if (!m) return false;
+        if (typeof m.freeLyric2 === 'string' && m.freeLyric2.trim().length > 0) return true;
+        return Array.isArray(m.lyricBeats2) && m.lyricBeats2.some(lb => (lb?.lyric || '').trim().length > 0);
+      });
+    }
+
+    function autoAlignLyricsToJianpu(mIdx, targetLine = null) {
       const m = state.measures[mIdx];
       if (!m) return;
-      if (!Array.isArray(m.lyricBeats)) m.lyricBeats = [];
+      ensureMeasureLyrics2(m);
+      const linesToSync = targetLine === null ? [0, 1] : [targetLine];
       const jpLen = (m.jianpuBeats || []).length;
-      while (m.lyricBeats.length < jpLen) m.lyricBeats.push(createLyricSlot(''));
-      if (m.lyricBeats.length > jpLen) m.lyricBeats.length = jpLen;
+      linesToSync.forEach(lineIdx => {
+        const k = getLyricKeys(lineIdx);
+        if (!Array.isArray(m[k.beats])) m[k.beats] = [];
+        while (m[k.beats].length < jpLen) m[k.beats].push(createLyricSlot(''));
+        if (m[k.beats].length > jpLen) m[k.beats].length = jpLen;
 
-      const hasFreeText = typeof m.freeLyric === 'string' && m.freeLyric.trim().length > 0;
-      const allSlotsEmpty = m.lyricBeats.every(lb => !(lb.lyric || '').trim());
-      const shouldAutoAlign = hasFreeText && (m.lyricAutoAlign === true || (m.lyricAutoAlign === undefined && allSlotsEmpty));
+        const hasFreeText = typeof m[k.free] === 'string' && m[k.free].trim().length > 0;
+        const allSlotsEmpty = m[k.beats].every(lb => !(lb.lyric || '').trim());
+        const shouldAutoAlign = hasFreeText && (m[k.auto] === true || (m[k.auto] === undefined && allSlotsEmpty));
 
-      if (shouldAutoAlign && measureHasJianpuMelody(m)) {
-        m.lyricAutoAlign = true;
-        const tokens = tokenizeLyricText(m.freeLyric);
-        let ti = 0;
-        m.jianpuBeats.forEach((_, i) => {
-          if (isJianpuLyricSkipped(m, i, mIdx)) {
-            m.lyricBeats[i].lyric = '';
-          } else {
-            m.lyricBeats[i].lyric = tokens[ti++] || '';
-          }
-        });
-      }
+        if (shouldAutoAlign && measureHasJianpuMelody(m)) {
+          m[k.auto] = true;
+          const tokens = tokenizeLyricText(m[k.free]);
+          let ti = 0;
+          m.jianpuBeats.forEach((_, i) => {
+            if (isJianpuLyricSkipped(m, i, mIdx)) {
+              m[k.beats][i].lyric = '';
+            } else {
+              m[k.beats][i].lyric = tokens[ti++] || '';
+            }
+          });
+        }
+      });
     }
 
     function autoAlignLyricsAround(mIdx) {
@@ -1600,19 +1636,22 @@
 
     function syncLyricsAfterJianpuChange(measure, idx, oldLen) {
       if (!measure) return;
-      if (measure.lyricBeats.length === oldLen) {
-        const newLen = measure.jianpuBeats.length;
-        if (newLen > oldLen) {
-          const added = newLen - oldLen;
-          const blanks = Array.from({ length: added }, () => createLyricSlot(''));
-          measure.lyricBeats.splice(idx + 1, 0, ...blanks);
-        } else if (newLen < oldLen) {
-          const removed = oldLen - newLen;
-          // Merge removed lyric text into slot idx so no user lyrics are lost
-          const merged = measure.lyricBeats.slice(idx, idx + 1 + removed).map(x => x.lyric || '').join('');
-          measure.lyricBeats.splice(idx, 1 + removed, createLyricSlot(merged));
+      ensureMeasureLyrics2(measure);
+      [0, 1].forEach(lineIdx => {
+        const k = getLyricKeys(lineIdx);
+        if (measure[k.beats].length === oldLen) {
+          const newLen = measure.jianpuBeats.length;
+          if (newLen > oldLen) {
+            const added = newLen - oldLen;
+            const blanks = Array.from({ length: added }, () => createLyricSlot(''));
+            measure[k.beats].splice(idx + 1, 0, ...blanks);
+          } else if (newLen < oldLen) {
+            const removed = oldLen - newLen;
+            const merged = measure[k.beats].slice(idx, idx + 1 + removed).map(x => x.lyric || '').join('');
+            measure[k.beats].splice(idx, 1 + removed, createLyricSlot(merged));
+          }
         }
-      }
+      });
       const mIdx = state.measures.indexOf(measure);
       if (mIdx >= 0) autoAlignLyricsAround(mIdx);
     }
@@ -1933,6 +1972,52 @@
     // =========================================================================
     // 5. MULTI-PAGE SCORE RENDERER (4 INDEPENDENT TRACKS PER MEASURE)
     // =========================================================================
+    function estimateA4RowHeight(row, tracksObj) {
+      const tr = tracksObj || state.tracks || { chords: true, diagrams: true, tab: true, jianpu: true, lyrics: true };
+      const showChords = tr.chords !== false;
+      const showDiags  = tr.diagrams !== false;
+      const showTab    = tr.tab !== false;
+      const showJp     = tr.jianpu !== false;
+      const showLyrics = tr.lyrics !== false;
+      const getM = (it) => it.measure || it.m;
+      let h = 0;
+      const hasTop = row.items.some(it => {
+        const m = getM(it);
+        return m.section || m.textNote || m.volta || m.navSign === 'segno' || m.navSign === 'coda' || m.navSign === 'toCoda';
+      });
+      if (hasTop) h += 40;
+      if (showChords || showDiags) h += (showDiags ? (showTab ? 94 : 80) : (showTab ? 42 : 30));
+      if (showTab) h += (5 * 16) + 56;
+      if (showJp) h += 56;
+      if (showLyrics) h += rowHasLyricLine2(row) ? 64 : 36;
+      if (row.items.some(it => { const m = getM(it); return m.navSign === 'D.S.' || m.navSign === 'D.C.'; })) h += 22;
+      return h + 22;
+    }
+
+    function paginateRowsByA4Height(rows, tracksObj) {
+      const PAGE1_BUDGET = 1420;
+      const PAGE_N_BUDGET = 1590;
+      const pages = [];
+      let curRows = [];
+      let usedH = 0;
+      rows.forEach((row, rIdx) => {
+        const rowH = estimateA4RowHeight(row, tracksObj);
+        const budget = pages.length === 0 ? PAGE1_BUDGET : PAGE_N_BUDGET;
+        const exceedsPage = curRows.length > 0 && (usedH + rowH > budget);
+        const forceNewPage = rIdx === 0 || row.pageBreakBefore || (exceedsPage && !row.pullUpPage);
+        if (forceNewPage) {
+          if (curRows.length) pages.push(curRows);
+          curRows = [];
+          usedH = 0;
+        }
+        curRows.push(row);
+        usedH += rowH;
+      });
+      if (curRows.length) pages.push(curRows);
+      if (!pages.length) pages.push([]);
+      return pages;
+    }
+
     function computePagesAndRows() {
       const rows = []; let curRow = null;
       state.measures.forEach((m, idx) => {
@@ -1940,13 +2025,7 @@
         if (forceNewRow) { curRow = { items: [], pageBreakBefore: Boolean(m.pageBreakBefore), pullUpPage: Boolean(m.pullUpPage) }; rows.push(curRow); }
         curRow.items.push({ measure: m, mIdx: idx });
       });
-      const pages = []; let curPage = null;
-      rows.forEach((row, rIdx) => {
-        const forceNewPage = rIdx === 0 || row.pageBreakBefore || (curPage && curPage.rows.length >= 4 && !row.pullUpPage);
-        if (forceNewPage) { curPage = { rows: [] }; pages.push(curPage); }
-        curPage.rows.push(row);
-      });
-      return pages;
+      return paginateRowsByA4Height(rows, state.tracks).map(r => ({ rows: r }));
     }
 
     function renderNavLabel(nav) {
@@ -1989,7 +2068,7 @@
 
       pages.forEach((page, pIdx) => {
         const isFirstPage = pIdx === 0;
-        html += `<div class="paper-sheet rounded-xl p-4 sm:px-7 sm:py-5 flex flex-col justify-between min-h-[540px]"><div>`;
+        html += `<div class="paper-sheet rounded-xl p-4 sm:px-7 sm:py-5 flex flex-col justify-between"><div>`;
 
         if (isFirstPage) {
           html += `<div class="relative pb-2 mb-2">
@@ -2026,7 +2105,7 @@
           const hasBottomNav = rowItems.some(it => isBottomNav(it.measure.navSign));
           const chordOnlyBarCls = (offset) => (!state.tracks.tab && !state.tracks.jianpu) ? `border-r-[1.5px] border-slate-800 ${offset === 0 ? 'border-l-[1.5px]' : ''}` : '';
 
-          html += `<div class="gp-system flex flex-col mb-5">`;
+          html += `<div class="gp-system flex flex-col ${(!state.tracks.tab && !state.tracks.diagrams) ? 'mb-3' : 'mb-5'}">`;
 
           // LAYER 0: SECTION BOXES + SEGNO/CODA (TOP-LEFT) ABOVE VOLTA BRACKET
           if (hasTopMarker) {
@@ -2255,54 +2334,64 @@
             html += `</div></div>`;
           }
 
-          // LAYER 4: INDEPENDENT LYRICS TRACK (NEVER BARLINES)
+          // LAYER 4: INDEPENDENT LYRICS TRACK — 2 LINES (Verse 1 + Verse 2 / Repeat)
           if (state.tracks.lyrics) {
-            html += `<div class="flex items-center mt-1">${state.tracks.tab ? '<div class="w-[34px] shrink-0"></div>' : ''}<div class="flex-1 grid" style="grid-template-columns: ${rowMeasureGridCols(rowItems)};">`;
-            rowItems.forEach(({ measure, mIdx }, offset) => {
-              const hasJp = measureHasJianpuMelody(measure);
-              if (hasJp) {
-                autoAlignLyricsToJianpu(mIdx);
-                while (measure.lyricBeats.length < measure.jianpuBeats.length) measure.lyricBeats.push(createLyricSlot(''));
-                const isDenseLyr = measure.jianpuBeats.length >= 10;
-                const showLyrTsSpacer = !state.tracks.tab && (mIdx === 0 || Boolean(measure.timeSig));
-                const lyrGridPadCls = (state.tracks.tab && offset > 0 && measure.timeSig)
-                  ? (measure.repeatStart ? 'pl-[36px] pr-0.5' : 'pl-[26px] pr-0.5')
-                  : (isDenseLyr ? 'px-0.5' : 'px-1');
-                html += `<div class="flex items-stretch border-r-[1.5px] border-transparent ${offset === 0 ? 'border-l-[1.5px]' : ''}">${showLyrTsSpacer ? '<div class="shrink-0 w-[22px]"></div>' : ''}<div class="flex-1 grid ${lyrGridPadCls}" style="grid-template-columns: ${trackGridCols(measure.jianpuBeats)};">`;
-                measure.jianpuBeats.forEach((jb, lIdx) => {
-                  const lb = measure.lyricBeats[lIdx] || createLyricSlot('');
-                  const skipped = isJianpuLyricSkipped(measure, lIdx, mIdx);
-                  const isNarrowLyr = isDenseLyr || jb.dur === '16' || jb.dur === '16s' || jb.dur === '8t';
-                  const lyricCellAlign = isNarrowLyr ? 'justify-center pl-0' : 'justify-start pl-1.5';
-                  if (skipped) {
-                    html += `<div class="beat-col ${lyricCellAlign} min-h-[24px] select-none pointer-events-none"></div>`;
-                  } else {
-                    const isSel = state.activeMode === 'lyrics' && state.selected.measureIdx === mIdx && state.selected.lyricIdx === lIdx;
-                    const lyricText = lb.lyric || '';
-                    const lyricDisp = lyricText ? lyricText.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') : '·';
-                    const lyricFontCls = 'text-xs sm:text-[13px]';
-                    html += `<div class="beat-col ${isSel ? 'selected-lyric' : ''} relative ${lyricCellAlign} min-h-[24px] flex items-center overflow-visible" data-track="lyrics" data-m="${mIdx}" data-i="${lIdx}">
-                      <span data-lyric-disp-m="${mIdx}" data-lyric-disp-i="${lIdx}" class="pointer-events-none block whitespace-nowrap leading-snug ${lyricFontCls} font-medium ${lyricText ? 'text-slate-900' : 'text-slate-200'}">${lyricDisp}</span>
-                      <input type="text" data-lyric-m="${mIdx}" data-lyric-i="${lIdx}" value="${lyricText.replace(/"/g,'&quot;')}" placeholder="·"
-                        class="absolute inset-0 w-full h-full opacity-0 focus:opacity-100 focus:z-20 focus:w-auto focus:min-w-[32px] focus:px-1 focus:bg-white focus:shadow-sm focus:border-b focus:border-rose-400 focus:outline-none rounded-sm text-left ${lyricFontCls} font-medium text-slate-900 placeholder:text-slate-300" />
-                    </div>`;
-                  }
-                });
-                html += `</div></div>`;
-              } else {
-                const freeTxt = (typeof measure.freeLyric === 'string') ? measure.freeLyric : (measure.lyricBeats || []).map(x => x.lyric || '').join('');
-                const dx = measure.freeLyricDx || 0;
-                const isSelM = state.activeMode === 'lyrics' && state.selected.measureIdx === mIdx;
-                html += `<div class="relative px-1 min-h-[26px] flex items-center overflow-visible">
-                  <div class="free-lyric-wrap flex items-center w-full rounded ${isSelM ? 'selected-lyric' : ''}" data-free-lyric-wrap-m="${mIdx}" style="transform: translateX(${dx}px);">
-                    <span class="free-lyric-grip no-print cursor-ew-resize touch-none select-none px-1 py-0.5 text-[11px] font-bold text-slate-300 hover:text-rose-500 transition shrink-0" data-drag-lyric-m="${mIdx}" title="按住左右拖曳移動歌詞位置（雙擊歸位）">⋮⋮</span>
-                    <input type="text" data-free-lyric-m="${mIdx}" value="${freeTxt.replace(/"/g,'&quot;')}" placeholder="自由輸入歌詞…"
-                      class="w-full text-left text-xs sm:text-[13px] font-medium text-slate-900 bg-transparent border-b border-transparent hover:border-slate-300 focus:border-rose-400 focus:bg-rose-50/70 focus:outline-none rounded-sm py-0.5 px-1 placeholder:text-slate-300" />
-                  </div>
-                </div>`;
-              }
-            });
-            html += `</div></div>`;
+            const activeLyricLine = state.selected.lyricLine === 1 ? 1 : 0;
+            for (let lineIdx = 0; lineIdx < 2; lineIdx++) {
+              const lk = getLyricKeys(lineIdx);
+              const isLine2 = lineIdx === 1;
+              const inkCls = isLine2 ? 'text-slate-600' : 'text-slate-900';
+              const emptyCls = isLine2 ? 'text-slate-200/60' : 'text-slate-200';
+              const freePlaceholder = isLine2 ? '第2段歌詞…' : '自由輸入歌詞…';
+              html += `<div class="flex items-center ${isLine2 ? 'mt-0.5' : 'mt-1'}">${state.tracks.tab ? '<div class="w-[34px] shrink-0"></div>' : ''}<div class="flex-1 grid" style="grid-template-columns: ${rowMeasureGridCols(rowItems)};">`;
+              rowItems.forEach(({ measure, mIdx }, offset) => {
+                ensureMeasureLyrics2(measure);
+                const hasJp = measureHasJianpuMelody(measure);
+                if (hasJp) {
+                  autoAlignLyricsToJianpu(mIdx, lineIdx);
+                  const beatsArr = measure[lk.beats];
+                  while (beatsArr.length < measure.jianpuBeats.length) beatsArr.push(createLyricSlot(''));
+                  const isDenseLyr = measure.jianpuBeats.length >= 10;
+                  const showLyrTsSpacer = !state.tracks.tab && (mIdx === 0 || Boolean(measure.timeSig));
+                  const lyrGridPadCls = (state.tracks.tab && offset > 0 && measure.timeSig)
+                    ? (measure.repeatStart ? 'pl-[36px] pr-0.5' : 'pl-[26px] pr-0.5')
+                    : (isDenseLyr ? 'px-0.5' : 'px-1');
+                  html += `<div class="flex items-stretch border-r-[1.5px] border-transparent ${offset === 0 ? 'border-l-[1.5px]' : ''}">${showLyrTsSpacer ? '<div class="shrink-0 w-[22px]"></div>' : ''}<div class="flex-1 grid ${lyrGridPadCls}" style="grid-template-columns: ${trackGridCols(measure.jianpuBeats)};">`;
+                  measure.jianpuBeats.forEach((jb, lIdx) => {
+                    const lb = beatsArr[lIdx] || createLyricSlot('');
+                    const skipped = isJianpuLyricSkipped(measure, lIdx, mIdx);
+                    const isNarrowLyr = isDenseLyr || jb.dur === '16' || jb.dur === '16s' || jb.dur === '8t';
+                    const lyricCellAlign = isNarrowLyr ? 'justify-center pl-0' : 'justify-start pl-1.5';
+                    if (skipped) {
+                      html += `<div class="beat-col ${lyricCellAlign} min-h-[22px] select-none pointer-events-none"></div>`;
+                    } else {
+                      const isSel = state.activeMode === 'lyrics' && state.selected.measureIdx === mIdx && state.selected.lyricIdx === lIdx && activeLyricLine === lineIdx;
+                      const lyricText = lb.lyric || '';
+                      const lyricDisp = lyricText ? lyricText.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') : '·';
+                      const lyricFontCls = 'text-xs sm:text-[13px]';
+                      html += `<div class="beat-col ${isSel ? 'selected-lyric' : ''} relative ${lyricCellAlign} min-h-[22px] flex items-center overflow-visible" data-track="lyrics" data-m="${mIdx}" data-i="${lIdx}" data-lyric-line="${lineIdx}">
+                        <span data-lyric-disp-m="${mIdx}" data-lyric-disp-i="${lIdx}" data-lyric-disp-line="${lineIdx}" class="pointer-events-none block whitespace-nowrap leading-snug ${lyricFontCls} font-medium ${lyricText ? inkCls : emptyCls}">${lyricDisp}</span>
+                        <input type="text" data-lyric-m="${mIdx}" data-lyric-i="${lIdx}" data-lyric-line="${lineIdx}" value="${lyricText.replace(/"/g,'&quot;')}" placeholder="·"
+                          class="absolute inset-0 w-full h-full opacity-0 focus:opacity-100 focus:z-20 focus:w-auto focus:min-w-[32px] focus:px-1 focus:bg-white focus:shadow-sm focus:border-b focus:border-rose-400 focus:outline-none rounded-sm text-left ${lyricFontCls} font-medium ${inkCls} placeholder:text-slate-300" />
+                      </div>`;
+                    }
+                  });
+                  html += `</div></div>`;
+                } else {
+                  const freeTxt = (typeof measure[lk.free] === 'string') ? measure[lk.free] : (measure[lk.beats] || []).map(x => x.lyric || '').join('');
+                  const dx = measure[lk.dx] || 0;
+                  const isSelM = state.activeMode === 'lyrics' && state.selected.measureIdx === mIdx && activeLyricLine === lineIdx;
+                  html += `<div class="relative px-1 min-h-[24px] flex items-center overflow-visible">
+                    <div class="free-lyric-wrap flex items-center w-full rounded ${isSelM ? 'selected-lyric' : ''}" data-free-lyric-wrap-m="${mIdx}" data-free-lyric-wrap-line="${lineIdx}" style="transform: translateX(${dx}px);">
+                      <span class="free-lyric-grip no-print cursor-ew-resize touch-none select-none px-1 py-0.5 text-[11px] font-bold text-slate-300 hover:text-rose-500 transition shrink-0" data-drag-lyric-m="${mIdx}" data-drag-lyric-line="${lineIdx}" title="按住左右拖曳移動歌詞位置（雙擊歸位）">⋮⋮</span>
+                      <input type="text" data-free-lyric-m="${mIdx}" data-lyric-line="${lineIdx}" value="${freeTxt.replace(/"/g,'&quot;')}" placeholder="${freePlaceholder}"
+                        class="w-full text-left text-xs sm:text-[13px] font-medium ${inkCls} bg-transparent border-b border-transparent hover:border-slate-300 focus:border-rose-400 focus:bg-rose-50/70 focus:outline-none rounded-sm py-0.5 px-1 ${isLine2 ? 'placeholder:text-slate-200/80' : 'placeholder:text-slate-300'}" />
+                    </div>
+                  </div>`;
+                }
+              });
+              html += `</div></div>`;
+            }
           }
 
           // LAYER 5: D.S. / D.C. AT BOTTOM-RIGHT OF MEASURE
@@ -2445,88 +2534,108 @@
             }
             return;
           }
+          if (track === 'lyrics' && el.dataset.lyricLine !== undefined) {
+            state.selected.lyricLine = Number(el.dataset.lyricLine) === 1 ? 1 : 0;
+          }
           if (state.marquee.beats.length) clearMarqueeSelection();
           selectSlot(track, mIdx, idx, sIdx);
           updateMarqueeUI();
         });
       });
 
-      // Inline lyrics typing
+      // Inline lyrics typing (Line 0 & Line 1)
       container.querySelectorAll('[data-lyric-m]').forEach(inp => {
         inp.addEventListener('focus', () => {
           const mIdx = Number(inp.dataset.lyricM), lIdx = Number(inp.dataset.lyricI);
-          state.selected.measureIdx = mIdx; state.selected.lyricIdx = lIdx;
+          const lineIdx = Number(inp.dataset.lyricLine) === 1 ? 1 : 0;
+          state.selected.measureIdx = mIdx; state.selected.lyricIdx = lIdx; state.selected.lyricLine = lineIdx;
           if (state.activeMode !== 'lyrics') setWorkbenchTab('lyrics');
           updateSelectedIndicator(); syncLyricsPanel();
         });
         inp.addEventListener('input', () => {
           const mIdx = Number(inp.dataset.lyricM), lIdx = Number(inp.dataset.lyricI);
+          const lineIdx = Number(inp.dataset.lyricLine) === 1 ? 1 : 0;
           const m = state.measures[mIdx];
-          m.lyricBeats[lIdx].lyric = inp.value;
-          m.lyricAutoAlign = false;
-          m.freeLyric = m.lyricBeats.map(x => x.lyric || '').join('');
+          ensureMeasureLyrics2(m);
+          const lk = getLyricKeys(lineIdx);
+          m[lk.beats][lIdx].lyric = inp.value;
+          m[lk.auto] = false;
+          m[lk.free] = m[lk.beats].map(x => x.lyric || '').join('');
           document.getElementById('lyricQuickInput').value = inp.value;
-          const disp = document.querySelector(`[data-lyric-disp-m="${mIdx}"][data-lyric-disp-i="${lIdx}"]`);
+          const disp = document.querySelector(`[data-lyric-disp-m="${mIdx}"][data-lyric-disp-i="${lIdx}"][data-lyric-disp-line="${lineIdx}"]`);
           if (disp) {
             disp.textContent = inp.value || '·';
-            disp.classList.toggle('text-slate-900', Boolean(inp.value));
-            disp.classList.toggle('text-slate-200', !inp.value);
+            const inkCls = lineIdx === 1 ? 'text-slate-600' : 'text-slate-900';
+            const emptyCls = lineIdx === 1 ? 'text-slate-200/60' : 'text-slate-200';
+            disp.classList.toggle(inkCls, Boolean(inp.value));
+            disp.classList.toggle(emptyCls, !inp.value);
           }
           saveState();
         });
         inp.addEventListener('keydown', (e) => {
           if (e.key === 'Enter') {
-            e.preventDefault(); moveActiveSlot(1);
-            const next = document.querySelector(`[data-lyric-m="${state.selected.measureIdx}"][data-lyric-i="${state.selected.lyricIdx}"]`) ||
-                         document.querySelector(`[data-free-lyric-m="${state.selected.measureIdx}"]`);
+            e.preventDefault();
+            const lineIdx = Number(inp.dataset.lyricLine) === 1 ? 1 : 0;
+            moveActiveSlot(1);
+            const next = document.querySelector(`[data-lyric-m="${state.selected.measureIdx}"][data-lyric-i="${state.selected.lyricIdx}"][data-lyric-line="${lineIdx}"]`) ||
+                         document.querySelector(`[data-free-lyric-m="${state.selected.measureIdx}"][data-lyric-line="${lineIdx}"]`);
             if (next) next.focus();
           }
         });
       });
 
-      // Free-form measure lyrics typing (when no Jianpu in measure)
+      // Free-form measure lyrics typing (when no Jianpu in measure, Line 0 & Line 1)
       container.querySelectorAll('[data-free-lyric-m]').forEach(inp => {
         inp.addEventListener('focus', () => {
           const mIdx = Number(inp.dataset.freeLyricM);
-          state.selected.measureIdx = mIdx; state.selected.lyricIdx = 0;
+          const lineIdx = Number(inp.dataset.lyricLine) === 1 ? 1 : 0;
+          state.selected.measureIdx = mIdx; state.selected.lyricIdx = 0; state.selected.lyricLine = lineIdx;
           if (state.activeMode !== 'lyrics') setWorkbenchTab('lyrics');
           updateSelectedIndicator(); syncLyricsPanel();
         });
         inp.addEventListener('input', () => {
           const mIdx = Number(inp.dataset.freeLyricM);
+          const lineIdx = Number(inp.dataset.lyricLine) === 1 ? 1 : 0;
           const m = state.measures[mIdx];
-          m.freeLyric = inp.value;
-          m.lyricAutoAlign = inp.value.trim().length > 0;
+          ensureMeasureLyrics2(m);
+          const lk = getLyricKeys(lineIdx);
+          m[lk.free] = inp.value;
+          m[lk.auto] = inp.value.trim().length > 0;
           document.getElementById('lyricQuickInput').value = inp.value;
           saveState();
         });
         inp.addEventListener('keydown', (e) => {
           if (e.key === 'Enter') {
-            e.preventDefault(); moveActiveSlot(1);
-            const next = document.querySelector(`[data-free-lyric-m="${state.selected.measureIdx}"]`) ||
-                         document.querySelector(`[data-lyric-m="${state.selected.measureIdx}"][data-lyric-i="${state.selected.lyricIdx}"]`);
+            e.preventDefault();
+            const lineIdx = Number(inp.dataset.lyricLine) === 1 ? 1 : 0;
+            moveActiveSlot(1);
+            const next = document.querySelector(`[data-free-lyric-m="${state.selected.measureIdx}"][data-lyric-line="${lineIdx}"]`) ||
+                         document.querySelector(`[data-lyric-m="${state.selected.measureIdx}"][data-lyric-i="${state.selected.lyricIdx}"][data-lyric-line="${lineIdx}"]`);
             if (next) next.focus();
           }
         });
       });
 
-      // Horizontally draggable free-lyric input grip
+      // Horizontally draggable free-lyric input grip (Line 0 & Line 1)
       container.querySelectorAll('.free-lyric-grip').forEach(grip => {
         grip.addEventListener('pointerdown', (e) => {
           if (state.handwritingMode) return;
           e.stopPropagation(); e.preventDefault();
           const mIdx = Number(grip.dataset.dragLyricM);
+          const lineIdx = Number(grip.dataset.dragLyricLine) === 1 ? 1 : 0;
           const m = state.measures[mIdx]; if (!m) return;
-          const wrap = container.querySelector(`[data-free-lyric-wrap-m="${mIdx}"]`);
-          const startX = e.clientX, origDx = m.freeLyricDx || 0;
+          ensureMeasureLyrics2(m);
+          const lk = getLyricKeys(lineIdx);
+          const wrap = container.querySelector(`[data-free-lyric-wrap-m="${mIdx}"][data-free-lyric-wrap-line="${lineIdx}"]`);
+          const startX = e.clientX, origDx = m[lk.dx] || 0;
           const scale = (state.zoom || 100) / 100;
           let moved = false;
           const onMove = (ev) => {
             ev.preventDefault();
             const dx = (ev.clientX - startX) / scale;
             if (Math.abs(dx) > 2) moved = true;
-            m.freeLyricDx = Math.round(origDx + dx);
-            if (wrap) wrap.style.transform = `translateX(${m.freeLyricDx}px)`;
+            m[lk.dx] = Math.round(origDx + dx);
+            if (wrap) wrap.style.transform = `translateX(${m[lk.dx]}px)`;
           };
           const onUp = () => {
             window.removeEventListener('pointermove', onMove);
@@ -3048,13 +3157,22 @@
 
     function syncLyricsPanel() {
       const m = state.measures[state.selected.measureIdx]; if (!m) return;
+      ensureMeasureLyrics2(m);
+      const lineIdx = state.selected.lyricLine === 1 ? 1 : 0;
+      const lk = getLyricKeys(lineIdx);
+      const b0 = document.getElementById('lyricLine0Btn');
+      const b1 = document.getElementById('lyricLine1Btn');
+      if (b0 && b1) {
+        b0.className = `seg-btn h-8 rounded-lg text-[11px] font-bold ${lineIdx === 0 ? 'bg-rose-500 text-white shadow-sm' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'}`;
+        b1.className = `seg-btn h-8 rounded-lg text-[11px] font-bold ${lineIdx === 1 ? 'bg-rose-500 text-white shadow-sm' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'}`;
+      }
       const hasJp = measureHasJianpuMelody(m);
       if (hasJp) {
-        const lb = m.lyricBeats[state.selected.lyricIdx];
+        const lb = m[lk.beats][state.selected.lyricIdx];
         document.getElementById('lyricQuickInput').value = lb ? (lb.lyric || '') : '';
-        document.getElementById('lyricMeasureBatchInput').value = (m.lyricAutoAlign && m.freeLyric) ? m.freeLyric : m.lyricBeats.map(x => x.lyric || '').join('');
+        document.getElementById('lyricMeasureBatchInput').value = (m[lk.auto] && m[lk.free]) ? m[lk.free] : m[lk.beats].map(x => x.lyric || '').join('');
       } else {
-        const freeTxt = (typeof m.freeLyric === 'string') ? m.freeLyric : m.lyricBeats.map(x => x.lyric || '').join('');
+        const freeTxt = (typeof m[lk.free] === 'string') ? m[lk.free] : m[lk.beats].map(x => x.lyric || '').join('');
         document.getElementById('lyricQuickInput').value = freeTxt;
         document.getElementById('lyricMeasureBatchInput').value = freeTxt;
       }
@@ -3997,62 +4115,72 @@
         if (state.jianpuGraceMode) showToast('裝飾音模式：請按右手 1~7 輸入倚音（按清除可移除）');
       });
 
-      // Mode 4: Independent Lyrics track events
+      // Mode 4: Independent Lyrics track events (supports Line 0 & Line 1)
+      document.getElementById('lyricLine0Btn')?.addEventListener('click', () => { state.selected.lyricLine = 0; syncLyricsPanel(); renderScore(); });
+      document.getElementById('lyricLine1Btn')?.addEventListener('click', () => { state.selected.lyricLine = 1; syncLyricsPanel(); renderScore(); });
       document.getElementById('lyricQuickInput').addEventListener('input', (e) => {
         const mIdx = state.selected.measureIdx, m = state.measures[mIdx]; if (!m) return;
+        ensureMeasureLyrics2(m);
+        const lineIdx = state.selected.lyricLine === 1 ? 1 : 0;
+        const lk = getLyricKeys(lineIdx);
         const hasJp = measureHasJianpuMelody(m);
         if (!hasJp) {
-          m.freeLyric = e.target.value;
-          m.lyricAutoAlign = e.target.value.trim().length > 0;
+          m[lk.free] = e.target.value;
+          m[lk.auto] = e.target.value.trim().length > 0;
           saveState();
-          const inp = document.querySelector(`[data-free-lyric-m="${mIdx}"]`);
-          if (inp) inp.value = m.freeLyric;
+          const inp = document.querySelector(`[data-free-lyric-m="${mIdx}"][data-lyric-line="${lineIdx}"]`);
+          if (inp) inp.value = m[lk.free];
           return;
         }
-        const lb = m.lyricBeats[state.selected.lyricIdx]; if (!lb) return;
+        const lb = m[lk.beats][state.selected.lyricIdx]; if (!lb) return;
         lb.lyric = e.target.value;
-        m.lyricAutoAlign = false;
-        m.freeLyric = m.lyricBeats.map(x => x.lyric || '').join('');
+        m[lk.auto] = false;
+        m[lk.free] = m[lk.beats].map(x => x.lyric || '').join('');
         saveState();
-        const inp = document.querySelector(`[data-lyric-m="${mIdx}"][data-lyric-i="${state.selected.lyricIdx}"]`);
+        const inp = document.querySelector(`[data-lyric-m="${mIdx}"][data-lyric-i="${state.selected.lyricIdx}"][data-lyric-line="${lineIdx}"]`);
         if (inp) inp.value = lb.lyric;
-        const disp = document.querySelector(`[data-lyric-disp-m="${mIdx}"][data-lyric-disp-i="${state.selected.lyricIdx}"]`);
+        const disp = document.querySelector(`[data-lyric-disp-m="${mIdx}"][data-lyric-disp-i="${state.selected.lyricIdx}"][data-lyric-disp-line="${lineIdx}"]`);
         if (disp) {
           disp.textContent = lb.lyric || '·';
-          disp.classList.toggle('text-slate-900', Boolean(lb.lyric));
-          disp.classList.toggle('text-slate-200', !lb.lyric);
+          const inkCls = lineIdx === 1 ? 'text-slate-600' : 'text-slate-900';
+          const emptyCls = lineIdx === 1 ? 'text-slate-200/60' : 'text-slate-200';
+          disp.classList.toggle(inkCls, Boolean(lb.lyric));
+          disp.classList.toggle(emptyCls, !lb.lyric);
         }
       });
       document.getElementById('lyricQuickInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); moveActiveSlot(1); document.getElementById('lyricQuickInput').select(); } });
-      document.getElementById('lyricAddSlotBtn').addEventListener('click', () => { const m = state.measures[state.selected.measureIdx]; if (m.lyricBeats.length >= 16) return; pushUndo(); m.lyricBeats.push(createLyricSlot('')); saveState(); renderScore(); });
-      document.getElementById('lyricRemoveSlotBtn').addEventListener('click', () => { const m = state.measures[state.selected.measureIdx]; if (m.lyricBeats.length <= 1) return; pushUndo(); m.lyricBeats.pop(); state.selected.lyricIdx = Math.min(state.selected.lyricIdx, m.lyricBeats.length - 1); saveState(); syncLyricsPanel(); renderScore(); });
+      document.getElementById('lyricAddSlotBtn').addEventListener('click', () => { const m = state.measures[state.selected.measureIdx]; ensureMeasureLyrics2(m); const lk = getLyricKeys(state.selected.lyricLine === 1 ? 1 : 0); if (m[lk.beats].length >= 16) return; pushUndo(); m[lk.beats].push(createLyricSlot('')); saveState(); renderScore(); });
+      document.getElementById('lyricRemoveSlotBtn').addEventListener('click', () => { const m = state.measures[state.selected.measureIdx]; ensureMeasureLyrics2(m); const lk = getLyricKeys(state.selected.lyricLine === 1 ? 1 : 0); if (m[lk.beats].length <= 1) return; pushUndo(); m[lk.beats].pop(); state.selected.lyricIdx = Math.min(state.selected.lyricIdx, m[lk.beats].length - 1); saveState(); syncLyricsPanel(); renderScore(); });
       document.getElementById('lyricSyncJianpuBtn').addEventListener('click', () => {
-        const mIdx = state.selected.measureIdx, m = state.measures[mIdx]; pushUndo();
+        const mIdx = state.selected.measureIdx, m = state.measures[mIdx]; ensureMeasureLyrics2(m); pushUndo();
+        const lineIdx = state.selected.lyricLine === 1 ? 1 : 0;
+        const lk = getLyricKeys(lineIdx);
         const targetLen = m.jianpuBeats.length;
-        const srcText = (typeof m.freeLyric === 'string' && m.freeLyric.trim()) ? m.freeLyric : m.lyricBeats.map(x => x.lyric || '').join('');
+        const srcText = (typeof m[lk.free] === 'string' && m[lk.free].trim()) ? m[lk.free] : m[lk.beats].map(x => x.lyric || '').join('');
         if (measureHasJianpuMelody(m) && srcText.trim()) {
-          m.freeLyric = srcText;
-          m.lyricAutoAlign = true;
-          autoAlignLyricsToJianpu(mIdx);
+          m[lk.free] = srcText;
+          m[lk.auto] = true;
+          autoAlignLyricsToJianpu(mIdx, lineIdx);
         } else {
-          const old = m.lyricBeats.map(x => x.lyric);
-          m.lyricBeats = Array.from({ length: targetLen }, (_, i) => createLyricSlot(old[i] || ''));
+          const old = m[lk.beats].map(x => x.lyric);
+          m[lk.beats] = Array.from({ length: targetLen }, (_, i) => createLyricSlot(old[i] || ''));
         }
-        state.selected.lyricIdx = 0; saveState(); syncLyricsPanel(); renderScore(); showToast(`已將此小節歌詞對齊簡譜 (${targetLen} 格)`);
+        state.selected.lyricIdx = 0; saveState(); syncLyricsPanel(); renderScore(); showToast(`已將第 ${lineIdx + 1} 段歌詞對齊簡譜 (${targetLen} 格)`);
       });
       document.getElementById('lyricMeasureBatchBtn').addEventListener('click', () => {
-        const mIdx = state.selected.measureIdx, m = state.measures[mIdx];
+        const mIdx = state.selected.measureIdx, m = state.measures[mIdx]; ensureMeasureLyrics2(m);
+        const lineIdx = state.selected.lyricLine === 1 ? 1 : 0;
+        const lk = getLyricKeys(lineIdx);
         const txt = document.getElementById('lyricMeasureBatchInput').value;
         pushUndo();
-        m.freeLyric = txt;
-        m.lyricAutoAlign = txt.trim().length > 0;
-        const hasJp = measureHasJianpuMelody(m);
-        if (hasJp) {
-          autoAlignLyricsToJianpu(mIdx);
+        m[lk.free] = txt;
+        m[lk.auto] = txt.trim().length > 0;
+        if (measureHasJianpuMelody(m)) {
+          autoAlignLyricsToJianpu(mIdx, lineIdx);
         }
-        state.selected.lyricIdx = 0; saveState(); syncLyricsPanel(); renderScore(); showToast('已套用整小節歌詞');
+        state.selected.lyricIdx = 0; saveState(); syncLyricsPanel(); renderScore(); showToast(`已套用第 ${lineIdx + 1} 段整小節歌詞`);
       });
-      document.getElementById('clearMeasureLyricsBtn').addEventListener('click', () => { const m = state.measures[state.selected.measureIdx]; pushUndo(); m.freeLyric = ''; m.freeLyricDx = 0; m.lyricAutoAlign = false; m.lyricBeats.forEach(x => x.lyric = ''); saveState(); syncLyricsPanel(); renderScore(); });
+      document.getElementById('clearMeasureLyricsBtn').addEventListener('click', () => { const m = state.measures[state.selected.measureIdx]; ensureMeasureLyrics2(m); const lineIdx = state.selected.lyricLine === 1 ? 1 : 0; const lk = getLyricKeys(lineIdx); pushUndo(); m[lk.free] = ''; m[lk.dx] = 0; m[lk.auto] = false; m[lk.beats].forEach(x => x.lyric = ''); saveState(); syncLyricsPanel(); renderScore(); });
 
       // Diagram modal events
       document.getElementById('chordDiagramBox').addEventListener('click', () => openDiagramModal(null, null));
@@ -4719,31 +4847,8 @@
         curRowObj.items.push({ m, mIdx });
       });
 
-      const pages = [];
-      let curPage = [];
-      rows.forEach((row, rIdx) => {
-        const forceNewPage = rIdx === 0 || row.pageBreakBefore || (curPage.length >= 4 && !row.pullUpPage);
-        if (forceNewPage) {
-          if (curPage.length) pages.push(curPage);
-          curPage = [];
-        }
-        curPage.push(row);
-      });
-      if (curPage.length) pages.push(curPage);
-      if (!pages.length) pages.push([]);
-
-      // Exact row height estimator so every WYSIWYG page fits cleanly inside the 1240 x 1754 A4 canvas
-      const estimateRowH = (row) => {
-        let h = 0;
-        const hasTop = row.items.some(({ m }) => m.section || m.textNote || m.volta || m.navSign === 'segno' || m.navSign === 'coda' || m.navSign === 'toCoda');
-        if (hasTop) h += 40;
-        if (showChords || showDiags) h += (showDiags ? (showTab ? 94 : 80) : (showTab ? 42 : 30));
-        if (showTab) h += (5 * 16) + 56;
-        if (showJp) h += 56;
-        if (showLyrics) h += 36;
-        if (row.items.some(({ m }) => m.navSign === 'D.S.' || m.navSign === 'D.C.')) h += 22;
-        return h + 20;
-      };
+      const pages = paginateRowsByA4Height(rows, tracks);
+      const estimateRowH = (row) => estimateA4RowHeight(row, tracks);
 
       return pages.map((pageRows, pIdx) => {
         const c = document.createElement('canvas');
@@ -5349,36 +5454,43 @@
             y += 56;
           }
 
-          // LAYER 4: Lyrics (aligned to Jianpu when hasJp, or freeLyric / fallback lyricBeats when !hasJp)
+          // LAYER 4: Lyrics — Line 1 (+ Line 2 when any measure in row has 2nd-verse lyrics)
           if (showLyrics) {
-            const lyrY = y + 22;
-            rowItems.forEach(({ m, mIdx }, ci) => {
-              const { x: mx, w: mW } = rowRects[ci];
-              const hasJp = measureHasJianpuMelody(m);
-              if (hasJp) {
-                const lyrPadL = showTab
-                  ? ((m.repeatStart ? 24 : 10) + (ci > 0 && Boolean(m.timeSig) ? 32 : 0))
-                  : ((mIdx === 0 || Boolean(m.timeSig)) ? 28 : 0);
-                const lyrPadR = showTab ? (m.repeatEnd ? 24 : 8) : 4;
-                const layout = getProportionalLayout(m.jianpuBeats || [], Math.max(40, mW - lyrPadL - lyrPadR)).map(it => ({ ...it, cx: it.cx + lyrPadL }));
-                (m.jianpuBeats || []).forEach((jb, bi) => {
-                  const lb = m.lyricBeats?.[bi];
-                  if (lb?.lyric && !isJianpuLyricSkipped(m, bi, mIdx, src.measures || [])) {
-                    ctx.textAlign = 'center'; ctx.fillStyle = '#1e293b'; ctx.font = '500 20px "Noto Sans TC", sans-serif';
-                    ctx.fillText(lb.lyric, mx + layout[bi].cx, lyrY);
+            const drawLyricLineOnCanvas = (lineIdx, baseY, fillColor) => {
+              const lk = getLyricKeys(lineIdx);
+              rowItems.forEach(({ m, mIdx }, ci) => {
+                const { x: mx, w: mW } = rowRects[ci];
+                const hasJp = measureHasJianpuMelody(m);
+                if (hasJp) {
+                  const lyrPadL = showTab
+                    ? ((m.repeatStart ? 24 : 10) + (ci > 0 && Boolean(m.timeSig) ? 32 : 0))
+                    : ((mIdx === 0 || Boolean(m.timeSig)) ? 28 : 0);
+                  const lyrPadR = showTab ? (m.repeatEnd ? 24 : 8) : 4;
+                  const layout = getProportionalLayout(m.jianpuBeats || [], Math.max(40, mW - lyrPadL - lyrPadR)).map(it => ({ ...it, cx: it.cx + lyrPadL }));
+                  (m.jianpuBeats || []).forEach((jb, bi) => {
+                    const lb = m[lk.beats]?.[bi];
+                    if (lb?.lyric && !isJianpuLyricSkipped(m, bi, mIdx, src.measures || [])) {
+                      ctx.textAlign = 'center'; ctx.fillStyle = fillColor; ctx.font = '500 20px "Noto Sans TC", sans-serif';
+                      ctx.fillText(lb.lyric, mx + layout[bi].cx, baseY);
+                    }
+                  });
+                } else {
+                  const freeTxt = (typeof m[lk.free] === 'string')
+                    ? m[lk.free]
+                    : (m[lk.beats] || []).map(x => x.lyric || '').join('');
+                  if (freeTxt) {
+                    ctx.textAlign = 'left'; ctx.fillStyle = fillColor; ctx.font = '500 20px "Noto Sans TC", sans-serif';
+                    ctx.fillText(freeTxt, mx + 10 + (m[lk.dx] || 0) * 1.4, baseY);
                   }
-                });
-              } else {
-                const freeTxt = (typeof m.freeLyric === 'string')
-                  ? m.freeLyric
-                  : (m.lyricBeats || []).map(x => x.lyric || '').join('');
-                if (freeTxt) {
-                  ctx.textAlign = 'left'; ctx.fillStyle = '#1e293b'; ctx.font = '500 20px "Noto Sans TC", sans-serif';
-                  ctx.fillText(freeTxt, mx + 10 + (m.freeLyricDx || 0) * 1.4, lyrY);
                 }
-              }
-            });
+              });
+            };
+            drawLyricLineOnCanvas(0, y + 22, '#1e293b');
             y += 36;
+            if (rowHasLyricLine2(row)) {
+              drawLyricLineOnCanvas(1, y + 18, '#475569');
+              y += 28;
+            }
           }
 
           // LAYER 5: Bottom-right D.S. / D.C.
