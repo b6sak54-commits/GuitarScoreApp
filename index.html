@@ -2247,7 +2247,7 @@
           if (state.tracks.lyrics) {
             html += `<div class="flex items-center mt-1">${state.tracks.tab ? '<div class="w-[34px] shrink-0"></div>' : ''}<div class="flex-1 grid" style="grid-template-columns: repeat(${rowCols}, minmax(0, 1fr));">`;
             rowItems.forEach(({ measure, mIdx }, offset) => {
-              const hasJp = state.tracks.jianpu && measureHasJianpuMelody(measure);
+              const hasJp = measureHasJianpuMelody(measure);
               if (hasJp) {
                 autoAlignLyricsToJianpu(mIdx);
                 while (measure.lyricBeats.length < measure.jianpuBeats.length) measure.lyricBeats.push(createLyricSlot(''));
@@ -2580,11 +2580,11 @@
       const step = delta >= 0 ? 1 : -1;
 
       if (mode === 'lyrics') {
-        const curHasJp = state.tracks.jianpu && measureHasJianpuMelody(state.measures[mIdx]);
+        const curHasJp = measureHasJianpuMelody(state.measures[mIdx]);
         if (!curHasJp) {
           mIdx = Math.max(0, Math.min(state.measures.length - 1, mIdx + step));
           idx = 0;
-          const destHasJp = state.tracks.jianpu && measureHasJianpuMelody(state.measures[mIdx]);
+          const destHasJp = measureHasJianpuMelody(state.measures[mIdx]);
           if (destHasJp) {
             const len = state.measures[mIdx].jianpuBeats.length;
             idx = step > 0 ? 0 : Math.max(0, len - 1);
@@ -2598,20 +2598,20 @@
         while (guard++ < 512) {
           idx += step;
           const m = state.measures[mIdx];
-          const hasJp = state.tracks.jianpu && measureHasJianpuMelody(m);
+          const hasJp = measureHasJianpuMelody(m);
           const len = hasJp ? m.jianpuBeats.length : 1;
           if (idx >= len) {
             if (mIdx >= state.measures.length - 1) { idx = len - 1; break; }
             mIdx++;
             const nm = state.measures[mIdx];
-            if (!(state.tracks.jianpu && measureHasJianpuMelody(nm))) { idx = 0; break; }
+            if (!measureHasJianpuMelody(nm)) { idx = 0; break; }
             idx = -1; continue;
           }
           if (idx < 0) {
             if (mIdx <= 0) { idx = 0; break; }
             mIdx--;
             const pm = state.measures[mIdx];
-            if (!(state.tracks.jianpu && measureHasJianpuMelody(pm))) { idx = 0; break; }
+            if (!measureHasJianpuMelody(pm)) { idx = 0; break; }
             idx = pm.jianpuBeats.length; continue;
           }
           if (!hasJp || !isJianpuLyricSkipped(m, idx, mIdx)) break;
@@ -3036,7 +3036,7 @@
 
     function syncLyricsPanel() {
       const m = state.measures[state.selected.measureIdx]; if (!m) return;
-      const hasJp = state.tracks.jianpu && measureHasJianpuMelody(m);
+      const hasJp = measureHasJianpuMelody(m);
       if (hasJp) {
         const lb = m.lyricBeats[state.selected.lyricIdx];
         document.getElementById('lyricQuickInput').value = lb ? (lb.lyric || '') : '';
@@ -3988,7 +3988,7 @@
       // Mode 4: Independent Lyrics track events
       document.getElementById('lyricQuickInput').addEventListener('input', (e) => {
         const mIdx = state.selected.measureIdx, m = state.measures[mIdx]; if (!m) return;
-        const hasJp = state.tracks.jianpu && measureHasJianpuMelody(m);
+        const hasJp = measureHasJianpuMelody(m);
         if (!hasJp) {
           m.freeLyric = e.target.value;
           m.lyricAutoAlign = e.target.value.trim().length > 0;
@@ -4034,7 +4034,7 @@
         pushUndo();
         m.freeLyric = txt;
         m.lyricAutoAlign = txt.trim().length > 0;
-        const hasJp = state.tracks.jianpu && measureHasJianpuMelody(m);
+        const hasJp = measureHasJianpuMelody(m);
         if (hasJp) {
           autoAlignLyricsToJianpu(mIdx);
         }
@@ -5331,7 +5331,7 @@
             const lyrY = y + 22;
             rowItems.forEach(({ m, mIdx }, ci) => {
               const mx = gridX0 + ci * mW;
-              const hasJp = showJp && measureHasJianpuMelody(m);
+              const hasJp = measureHasJianpuMelody(m);
               if (hasJp) {
                 const lyrPadL = showTab
                   ? ((m.repeatStart ? 24 : 10) + (mIdx > 0 && Boolean(m.timeSig) ? 32 : 0))
