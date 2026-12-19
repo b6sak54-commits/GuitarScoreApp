@@ -2478,7 +2478,7 @@
               const jpTsStr = mIdx === 0 ? (getMeasureTimeSig(measure) || '4/4') : changedTs;
               const jpTsParts = showJpTs ? String(jpTsStr || '4/4').split('/') : null;
               const tsBadgeHtml = jpTsParts
-                ? `<div class="shrink-0 w-[22px] flex items-center justify-center pb-1.5 pl-0.5"><span class="flex flex-col items-center justify-center font-serif font-black text-[12px] leading-[1.05] text-slate-900 pointer-events-none"><span>${jpTsParts[0]}</span><span>${jpTsParts[1]}</span></span></div>`
+                ? `<div class="shrink-0 w-[22px] flex items-center justify-center pb-1.5 pl-0.5"><span class="flex flex-col items-center justify-center font-sans font-black text-[12px] leading-[1.05] text-slate-900 pointer-events-none"><span>${jpTsParts[0]}</span><span>${jpTsParts[1]}</span></span></div>`
                 : '';
               const isDenseJp = measure.jianpuBeats.length >= 10;
               const hasInMeasureTabTs = state.tracks.tab && offset > 0 && Boolean(changedTs);
@@ -5499,10 +5499,10 @@
 
           // LAYER 3: JIANPU (exact 1:1 proportion with Live Editor)
           if (showJp) {
-            const jpBaseY = y + 30;
+            const jpBaseY = y + 36;
             if (!showTab && rowItems.length) {
               ctx.textAlign = 'left'; ctx.fillStyle = '#94a3b8'; ctx.font = `700 11.5px ${UI_FONT}`;
-              ctx.fillText(String(rowItems[0].mIdx + 1), gridX0 + 4, jpBaseY - 22);
+              ctx.fillText(String(rowItems[0].mIdx + 1), gridX0 + 2, jpBaseY - 26);
             }
             // Measure barlines for Jianpu
             for (let b = 0; b <= cols; b++) {
@@ -5521,7 +5521,7 @@
                 const tsMidY = jpBaseY - 5;
                 ctx.save();
                 ctx.fillStyle = '#0f172a'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-                ctx.font = '900 15px Georgia, "Times New Roman", serif';
+                ctx.font = `900 15px ${UI_FONT}`;
                 ctx.fillText(jn || '4', tsX, tsMidY - 7.5);
                 ctx.fillText(jd || '4', tsX, tsMidY + 7.5);
                 ctx.restore();
@@ -5640,7 +5640,7 @@
                     nextX = mx + mW - 2;
                   }
                   const maxArcHigh = Math.max(highDots, nextHigh);
-                  const arcY = maxArcHigh >= 2 ? (jpBaseY - 28.5) : (maxArcHigh === 1 ? (jpBaseY - 23) : (jpBaseY - 16));
+                  const arcY = maxArcHigh >= 2 ? (jpBaseY - 30) : (maxArcHigh === 1 ? (jpBaseY - 24.5) : (jpBaseY - 18.5));
                   const span = Math.max(10, nextX - bx);
                   const lift = Math.min(13, Math.max(7, span * 0.2));
                   const inset = Math.min(3, span * 0.12);
@@ -5703,7 +5703,7 @@
                 }
               });
             });
-            y += 46;
+            y += 56;
           }
 
           // LAYER 4: Lyrics — Line 1 (+ Line 2 when any measure in row has 2nd-verse lyrics, exact 1:1 with Live Editor)
@@ -5712,9 +5712,9 @@
             const maxLines = hasLine2InRow ? 2 : 1;
             for (let lineIdx = 0; lineIdx < maxLines; lineIdx++) {
               const lk = getLyricKeys(lineIdx);
-              const lyrY = y + 18;
+              const lyrY = y + 20;
               ctx.fillStyle = lineIdx === 1 ? '#475569' : '#0f172a';
-              ctx.font = `500 16px ${UI_FONT}`;
+              ctx.font = `500 16.5px ${UI_FONT}`;
               rowItems.forEach(({ m, mIdx }, ci) => {
                 const { x: mx, w: mW } = rowRects[ci];
                 const hasJp = measureHasJianpuMelody(m);
@@ -5747,7 +5747,7 @@
             }
           }
 
-          y += Math.max(16, 36 + extraGapAdjust);
+          y += Math.max(20, 52 + extraGapAdjust);
         });
         ctx.restore();
 
