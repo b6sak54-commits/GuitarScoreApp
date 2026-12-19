@@ -66,8 +66,9 @@
     .chord-diag-btn { cursor: pointer; border-radius: 4px; padding: 1px 2px; transition: background-color 0.12s, box-shadow 0.12s; }
     .chord-diag-btn:hover { background-color: #fef3c7; box-shadow: 0 0 0 1.5px #f59e0b; }
     .section-box-badge {
-      display: inline-block; border: 1.5px solid #111827; border-radius: 3px;
-      padding: 0 5px; font-size: 11px; font-weight: 800; line-height: 1.35; color: #111827; background: #ffffff;
+      display: inline-flex; align-items: center; justify-content: center;
+      border: 1.5px solid #111827; border-radius: 3px;
+      padding: 2px 6px; font-size: 11px; font-weight: 800; line-height: 1.1; color: #111827; background: #ffffff;
     }
     .volta-bracket {
       border-top: 1.5px solid #111827; border-left: 1.5px solid #111827;
@@ -110,6 +111,7 @@
     }
     body.exporting-score .export-hide-empty { visibility: hidden !important; }
     body.exporting-score input::placeholder { color: transparent !important; }
+    body.exporting-score .section-box-badge { padding: 1px 6px 3px; }
     .seg-btn { transition: all 0.12s ease; user-select: none; }
     .seg-btn:active { transform: scale(0.96); }
     .marquee-selected {
@@ -1964,30 +1966,8 @@
           svg += `<line x1="${xOf(g[k].idx) - padOf(g[k].idx)}" y1="5.8" x2="${xOf(g[end].idx) + padOf(g[end].idx)}" y2="5.8" stroke="#0f172a" stroke-width="1.6" />`;
           k = end + 1;
         }
-        const isTriplet = g.every(it => it.dur === '8t');
-        const isSextuplet = g.every(it => it.dur === '16s');
-        if (isTriplet || isSextuplet) {
-          const leftPct = (gx1 / W) * 100;
-          const widthPct = Math.max(4, ((gx2 - gx1) / W) * 100);
-          const num = isSextuplet ? '6' : '3';
-          const maxHigh = Math.max(0, ...g.map(it => {
-            const b = jpBeats[it.idx];
-            const s = String(b?.jianpu || '');
-            if (b?.octave === 2 || s.endsWith('^^')) return 2;
-            if (b?.octave === 1 || s.endsWith('^')) return 1;
-            return 0;
-          }));
-          const bracketTopPx = maxHigh >= 2 ? -21 : (maxHigh === 1 ? -15 : -10);
-          topBrackets += `<div class="pointer-events-none absolute h-3 flex items-center justify-center z-10" style="top: ${bracketTopPx}px; left: calc(${padLeftPx}px + (100% - ${totalPadPx}px) * ${(leftPct / 100).toFixed(4)}); width: calc((100% - ${totalPadPx}px) * ${(widthPct / 100).toFixed(4)});">
-            <svg class="absolute inset-0 w-full h-full overflow-visible" viewBox="0 0 100 12" preserveAspectRatio="none">
-              <path d="M 2 11 Q 16 2 38 3" fill="none" stroke="#0f172a" stroke-width="1.45" stroke-linecap="round"/>
-              <path d="M 62 3 Q 84 2 98 11" fill="none" stroke="#0f172a" stroke-width="1.45" stroke-linecap="round"/>
-            </svg>
-            <span class="relative text-[9.5px] font-black text-slate-900 leading-none -mt-0.5 bg-white/95 px-0.5">${num}</span>
-          </div>`;
-        }
       });
-      return topBrackets + svg + `</svg>`;
+      return svg + `</svg>`;
     }
 
     function formatJianpuHTML(beat, mIdx, jIdx) {
@@ -2097,6 +2077,8 @@
 
     function drawJianpuRowArcs() {
       const scale = document.body.classList.contains('exporting-score') ? 1 : ((state.zoom || 100) / 100 || 1);
+      const JP_PAD_TOP = 26;
+      const TAB_PAD_TOP = 18;
       document.querySelectorAll('.jp-row-wrap').forEach(rowEl => {
         const svg = rowEl.querySelector('.jp-row-arcs-svg');
         if (!svg) return;
@@ -2104,30 +2086,34 @@
         if (!rowRect.width) return;
         const rowW = rowRect.width / scale;
         const rowH = rowRect.height / scale;
+        const svgH = rowH + JP_PAD_TOP;
         svg.setAttribute('width', rowW.toFixed(1));
-        svg.setAttribute('height', rowH.toFixed(1));
-        svg.setAttribute('viewBox', `0 0 ${rowW.toFixed(1)} ${rowH.toFixed(1)}`);
+        svg.setAttribute('height', svgH.toFixed(1));
+        svg.setAttribute('viewBox', `0 0 ${rowW.toFixed(1)} ${svgH.toFixed(1)}`);
         const digits = rowEl.querySelectorAll('[data-jp-digit-m]');
+        const seenMeasures = new Set();
         let paths = '';
+
+        // 1) Draw Jianpu Ties & Slurs (exact center-to-center, cross-barline & cross-row, never clipped)
         digits.forEach((elA, dOrder) => {
           const mIdx = Number(elA.dataset.jpDigitM);
           const jIdx = Number(elA.dataset.jpDigitI);
+          seenMeasures.add(mIdx);
           const rA = elA.getBoundingClientRect();
           const x1 = (rA.left + rA.width / 2 - rowRect.left) / scale;
           const topA = (rA.top - rowRect.top) / scale;
           const highA = Number(elA.dataset.jpHigh || 0);
 
-          // Incoming half-arc on first note of row if previous row's last note had a cross-row tie/slur
           if (dOrder === 0 && jIdx === 0 && mIdx > 0) {
             const prevM = state.measures[mIdx - 1];
             const prevLastIdx = (prevM?.jianpuBeats?.length || 0) - 1;
             if (prevLastIdx >= 0) {
               const prevArc = resolveJianpuArcType(state.measures, mIdx - 1, prevLastIdx);
               if (prevArc === 'tie' || prevArc === 'slur') {
-                const yIn = topA - (highA >= 2 ? 12 : (highA === 1 ? 8 : 2));
+                const yIn = topA - (highA >= 2 ? 12 : (highA === 1 ? 8 : 2)) + JP_PAD_TOP;
                 const sxIn = Math.max(2, x1 - 16);
                 const exIn = x1 - 1.5;
-                paths += `<path d="M ${sxIn.toFixed(1)} ${(yIn - 5).toFixed(1)} Q ${((sxIn + exIn) / 2).toFixed(1)} ${(yIn - 7.5).toFixed(1)} ${exIn.toFixed(1)} ${yIn.toFixed(1)}" fill="none" stroke="#0f172a" stroke-width="1.45" stroke-linecap="round" />`;
+                paths += `<path d="M ${sxIn.toFixed(1)} ${(yIn - 4).toFixed(1)} Q ${((sxIn + exIn) / 2).toFixed(1)} ${(yIn - 8).toFixed(1)} ${exIn.toFixed(1)} ${yIn.toFixed(1)}" fill="none" stroke="#0f172a" stroke-width="1.45" stroke-linecap="round" />`;
               }
             }
           }
@@ -2140,8 +2126,8 @@
             nextMIdx = mIdx + 1;
             nextJIdx = 0;
           }
-          let x2, topB, highB;
           const elB = rowEl.querySelector(`[data-jp-digit-m="${nextMIdx}"][data-jp-digit-i="${nextJIdx}"]`);
+          let x2, topB, highB;
           if (elB) {
             const rB = elB.getBoundingClientRect();
             x2 = (rB.left + rB.width / 2 - rowRect.left) / scale;
@@ -2153,7 +2139,7 @@
             highB = highA;
           }
           const maxHigh = Math.max(highA, highB);
-          const yBase = Math.min(topA, topB) - (maxHigh >= 2 ? 12 : (maxHigh === 1 ? 8 : 2));
+          const yBase = Math.min(topA, topB) - (maxHigh >= 2 ? 12 : (maxHigh === 1 ? 8 : 2)) + JP_PAD_TOP;
           const span = Math.max(8, x2 - x1);
           const lift = Math.min(12, Math.max(5.5, span * 0.22));
           const sx = x1 + Math.min(2.5, span * 0.12);
@@ -2161,6 +2147,35 @@
           const mx = (sx + ex) / 2;
           paths += `<path d="M ${sx.toFixed(1)} ${yBase.toFixed(1)} Q ${mx.toFixed(1)} ${(yBase - lift).toFixed(1)} ${ex.toFixed(1)} ${yBase.toFixed(1)}" fill="none" stroke="#0f172a" stroke-width="1.45" stroke-linecap="round" />`;
         });
+
+        // 2) Draw Jianpu Triplet (3) & Sextuplet (6) brackets centered over exact measured DOM digits
+        seenMeasures.forEach(mIdx => {
+          const m = state.measures[mIdx];
+          if (!m || !m.jianpuBeats?.length) return;
+          getBeatGroupsFromTrack(m.jianpuBeats, m).forEach(g => {
+            const isTriplet = g.every(it => it.dur === '8t');
+            const isSextuplet = g.every(it => it.dur === '16s');
+            if (!isTriplet && !isSextuplet) return;
+            const els = g.map(it => rowEl.querySelector(`[data-jp-digit-m="${mIdx}"][data-jp-digit-i="${it.idx}"]`)).filter(Boolean);
+            if (!els.length) return;
+            const rects = els.map(el => el.getBoundingClientRect());
+            const xStart = (rects[0].left - rowRect.left) / scale - 2.5;
+            const xEnd = (rects[rects.length - 1].right - rowRect.left) / scale + 2.5;
+            const midX = (xStart + xEnd) / 2;
+            const minTop = Math.min(...rects.map(r => (r.top - rowRect.top) / scale));
+            const maxHigh = Math.max(0, ...els.map(el => Number(el.dataset.jpHigh || 0)));
+            const yBot = minTop - (maxHigh >= 2 ? 12 : (maxHigh === 1 ? 8 : 3)) + JP_PAD_TOP;
+            const yTop = yBot - 6.5;
+            const gap = Math.min(7, Math.max(4.5, (xEnd - xStart) * 0.18));
+            const lxEnd = Math.max(xStart + 2, midX - gap);
+            const rxStart = Math.min(xEnd - 2, midX + gap);
+            const num = isSextuplet ? '6' : '3';
+            paths += `<path d="M ${xStart.toFixed(1)} ${yBot.toFixed(1)} Q ${((xStart + lxEnd) / 2).toFixed(1)} ${(yTop - 0.5).toFixed(1)} ${lxEnd.toFixed(1)} ${yTop.toFixed(1)}" fill="none" stroke="#0f172a" stroke-width="1.3" stroke-linecap="round" />`;
+            paths += `<path d="M ${rxStart.toFixed(1)} ${yTop.toFixed(1)} Q ${((rxStart + xEnd) / 2).toFixed(1)} ${(yTop - 0.5).toFixed(1)} ${xEnd.toFixed(1)} ${yBot.toFixed(1)}" fill="none" stroke="#0f172a" stroke-width="1.3" stroke-linecap="round" />`;
+            paths += `<text x="${midX.toFixed(1)}" y="${(yTop + 2.8).toFixed(1)}" text-anchor="middle" fill="#0f172a" font-size="9.5" font-weight="900" font-family="Inter, -apple-system, sans-serif">${num}</text>`;
+          });
+        });
+
         svg.innerHTML = paths;
       });
 
@@ -2172,9 +2187,10 @@
         if (!rowRect.width) return;
         const rowW = rowRect.width / scale;
         const rowH = rowRect.height / scale;
+        const svgH = rowH + TAB_PAD_TOP;
         svg.setAttribute('width', rowW.toFixed(1));
-        svg.setAttribute('height', rowH.toFixed(1));
-        svg.setAttribute('viewBox', `0 0 ${rowW.toFixed(1)} ${rowH.toFixed(1)}`);
+        svg.setAttribute('height', svgH.toFixed(1));
+        svg.setAttribute('viewBox', `0 0 ${rowW.toFixed(1)} ${svgH.toFixed(1)}`);
         let paths = '';
         rowEl.querySelectorAll('[data-tab-m]').forEach(elA => {
           const mIdx = Number(elA.dataset.tabM);
@@ -2201,7 +2217,7 @@
           const sx = x1 + Math.min(4, span * 0.15);
           const ex = x2 - Math.min(4, span * 0.15);
           const mx = (sx + ex) / 2;
-          const yBase = yA + 1;
+          const yBase = yA + 1 + TAB_PAD_TOP;
           paths += `<path d="M ${sx.toFixed(1)} ${yBase.toFixed(1)} Q ${mx.toFixed(1)} ${(yBase - lift).toFixed(1)} ${ex.toFixed(1)} ${yBase.toFixed(1)}" fill="none" stroke="#0f172a" stroke-width="1.35" stroke-linecap="round" />`;
         });
         svg.innerHTML = paths;
@@ -2231,7 +2247,7 @@
               <div class="flex flex-col leading-snug font-semibold">
                 <div class="flex items-center gap-1 text-sm"><span class="text-base leading-none">♩</span><span>= ${state.bpm}</span></div>
                 <div class="flex items-center gap-2 mt-0.5">
-                  <span class="inline-flex flex-col items-center leading-none text-[11px] font-bold border-r border-slate-300 pr-2"><span class="border-b border-slate-800 px-0.5">${(state.timeSig || '4/4').split('/')[0]}</span><span>${(state.timeSig || '4/4').split('/')[1]}</span></span>
+                  <span class="inline-flex flex-col items-center justify-center leading-[1.15] text-[11px] font-bold border-r border-slate-300 pr-2"><span>${(state.timeSig || '4/4').split('/')[0]}</span><span class="block w-3 h-[1px] bg-slate-800 my-[1.5px]"></span><span>${(state.timeSig || '4/4').split('/')[1]}</span></span>
                   <span class="text-sm font-bold">Key: ${state.originalKey}</span>
                   <span class="text-sm font-bold">Play: ${state.key}</span>
                   <span class="text-sm font-bold">Capo: ${state.capo}</span>
@@ -2294,9 +2310,7 @@
               html += `<div class="relative grid ${chordPadCls} items-stretch ${chordOnlyBarCls(offset)}" style="grid-template-columns: ${trackGridCols(measure.chords)};">`;
               if (!state.tracks.tab && !state.tracks.jianpu && offset === 0) html += `<span class="absolute -top-3 left-1 text-[9px] font-bold text-slate-400 select-none">${mIdx + 1}</span>`;
               if (chordTsParts) {
-                const isMid = mIdx > 0;
-                const badgeCls = isMid ? 'text-amber-700 border border-amber-300 bg-white/95 px-1 py-0.5 rounded' : 'text-slate-900 px-0.5';
-                html += `<span class="absolute left-1 top-1/2 -translate-y-1/2 z-10 flex flex-col items-center font-serif font-black text-[12px] leading-[13px] pointer-events-none ${badgeCls}"><span>${chordTsParts[0]}</span><span>${chordTsParts[1]}</span></span>`;
+                html += `<span class="absolute left-1 top-1/2 -translate-y-1/2 z-10 flex flex-col items-center justify-center font-serif font-black text-[12px] leading-[1.05] text-slate-900 px-0.5 pointer-events-none"><span>${chordTsParts[0]}</span><span>${chordTsParts[1]}</span></span>`;
               }
               measure.chords.forEach((cs, cIdx) => {
                 const isSel = state.activeMode === 'chord' && state.selected.measureIdx === mIdx && state.selected.chordIdx === cIdx;
@@ -2335,7 +2349,7 @@
               html += `<div class="tab-measure-cell grid ${tsPadCls} ${isPlayingM ? 'bg-sky-50/40' : ''}" style="grid-template-columns: ${trackGridCols(measure.tabBeats)};">
 
                 ${measure.repeatStart ? renderRepeatBarHTML(true) : ''}${measure.repeatEnd ? renderRepeatBarHTML(false) : ''}
-                ${tsParts ? `<span class="absolute ${tsLeftCls} top-1/2 -translate-y-1/2 z-10 bg-white/95 px-1 py-0.5 flex flex-col items-center font-serif font-black text-[12px] leading-[13px] text-amber-700 border border-amber-300 rounded pointer-events-none"><span>${tsParts[0]}</span><span>${tsParts[1]}</span></span>` : ''}
+                ${tsParts ? `<span class="absolute ${tsLeftCls} top-1/2 -translate-y-1/2 z-10 bg-white/95 px-0.5 flex flex-col items-center justify-center font-serif font-black text-[13px] leading-[1.05] text-slate-900 pointer-events-none"><span>${tsParts[0]}</span><span>${tsParts[1]}</span></span>` : ''}
                 ${measure.isRestMeasure ? `<div class="absolute inset-0 z-10 flex items-center justify-center pointer-events-none"><span class="bg-white/95 px-2.5 py-1 border border-slate-800 rounded inline-flex items-center gap-1.5 text-[11px] font-black text-slate-900"><svg width="24" height="12" viewBox="0 0 24 12" fill="none"><line x1="2" y1="1" x2="2" y2="11" stroke="#111827" stroke-width="1.8"/><line x1="22" y1="1" x2="22" y2="11" stroke="#111827" stroke-width="1.8"/><rect x="2" y="4" width="20" height="4" fill="#111827"/></svg>休止</span></div>` : ''}`;
               measure.tabBeats.forEach((tb, tIdx) => {
                 const isSel = state.activeMode === 'tab' && state.selected.measureIdx === mIdx && state.selected.tabIdx === tIdx;
@@ -2444,7 +2458,7 @@
               });
               html += `</div>`;
             });
-            html += `</div><svg class="tab-row-arcs-svg pointer-events-none absolute inset-0 w-full h-full overflow-visible z-10"></svg></div>`;
+            html += `</div><svg class="tab-row-arcs-svg pointer-events-none absolute left-0 w-full overflow-visible z-10" style="top: -18px; height: calc(100% + 18px);"></svg></div>`;
 
             // TAB SVG Stems & Beams
             html += `<div class="flex items-stretch h-[22px]"><div class="w-[34px] shrink-0"></div><div class="flex-1 grid" style="grid-template-columns: ${rowMeasureGridCols(rowItems)};">`;
@@ -2464,9 +2478,8 @@
               const showJpTs = !state.tracks.tab && (mIdx === 0 || Boolean(changedTs));
               const jpTsStr = mIdx === 0 ? (getMeasureTimeSig(measure) || '4/4') : changedTs;
               const jpTsParts = showJpTs ? String(jpTsStr || '4/4').split('/') : null;
-              const isMidTs = mIdx > 0;
               const tsBadgeHtml = jpTsParts
-                ? `<div class="shrink-0 w-[22px] flex items-center justify-center pl-0.5"><span class="flex flex-col items-center font-serif font-black text-[11.5px] leading-[12px] pointer-events-none ${isMidTs ? 'text-amber-700 border border-amber-300 bg-white/95 px-1 py-0.5 rounded' : 'text-slate-900'}"><span>${jpTsParts[0]}</span><span>${jpTsParts[1]}</span></span></div>`
+                ? `<div class="shrink-0 w-[22px] flex items-center justify-center pb-1.5 pl-0.5"><span class="flex flex-col items-center justify-center font-serif font-black text-[12px] leading-[1.05] text-slate-900 pointer-events-none"><span>${jpTsParts[0]}</span><span>${jpTsParts[1]}</span></span></div>`
                 : '';
               const isDenseJp = measure.jianpuBeats.length >= 10;
               const hasInMeasureTabTs = state.tracks.tab && offset > 0 && Boolean(changedTs);
@@ -2484,7 +2497,7 @@
               });
               html += `${renderJianpuBeamSVG(measure.jianpuBeats, measure, jpBeamPadPx, jpBeamPadR)}</div></div>`;
             });
-            html += `</div><svg class="jp-row-arcs-svg pointer-events-none absolute inset-0 w-full h-full overflow-visible z-10"></svg></div>`;
+            html += `</div><svg class="jp-row-arcs-svg pointer-events-none absolute left-0 w-full overflow-visible z-10" style="top: -26px; height: calc(100% + 26px);"></svg></div>`;
           }
 
           // LAYER 4: INDEPENDENT LYRICS TRACK — 2 LINES (Verse 1 + Verse 2 / Repeat)
@@ -5866,7 +5879,20 @@
             useCORS: true,
             logging: false,
             scrollX: 0,
-            scrollY: 0
+            scrollY: 0,
+            onclone: (clonedDoc) => {
+              clonedDoc.querySelectorAll('.paper-sheet input[type="text"]').forEach(inp => {
+                const val = (inp.value || '').trim();
+                const div = clonedDoc.createElement('div');
+                div.className = inp.className;
+                div.style.cssText = inp.style.cssText;
+                div.style.overflow = 'visible';
+                div.style.whiteSpace = 'nowrap';
+                div.textContent = val;
+                if (!val) div.style.visibility = 'hidden';
+                inp.parentNode?.replaceChild(div, inp);
+              });
+            }
           });
 
           if (hasHwStrokes && wrapRect && hwCanvas.width > 0 && hwCanvas.height > 0) {
