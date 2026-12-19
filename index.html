@@ -5025,43 +5025,61 @@
         ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, H);
         let y = 66;
 
-        // Page 1 Header (compact & wide, matching every subsequent page's full width)
+        const UI_FONT = '-apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", sans-serif';
+        const getExportJpLayout = (beats, totalW) => {
+          if (!beats || !beats.length) return [];
+          const isDense = beats.length >= 10;
+          const weights = beats.map(b => beatVisualWeight(b));
+          const sumW = weights.reduce((a, b) => a + b, 0) || 1;
+          let acc = 0;
+          return beats.map((b, idx) => {
+            const s = (acc / sumW) * totalW;
+            const wd = (weights[idx] / sumW) * totalW;
+            acc += weights[idx];
+            const isNarrow = isDense || b.duration === '16' || b.duration === '16s' || b.duration === '8t';
+            const cx = isNarrow ? (s + wd / 2) : (s + Math.min(wd / 2, 14));
+            return { cx, width: wd };
+          });
+        };
+
+        // Page 1 Header (exact 1:1 proportion with Live Editor)
         if (pIdx === 0) {
+          y = 58;
           ctx.textAlign = 'center'; ctx.fillStyle = '#0f172a';
-          ctx.font = 'bold 40px "Noto Sans TC", sans-serif';
+          ctx.font = `900 30px ${UI_FONT}`;
           ctx.fillText(src.title || '未命名吉他譜', W / 2, y);
-          y += 32;
+          y += 26;
           if (src.artist) {
-            ctx.font = '19px "Noto Sans TC", sans-serif'; ctx.fillStyle = '#475569';
+            ctx.font = `500 15px ${UI_FONT}`; ctx.fillStyle = '#475569';
             ctx.fillText(src.artist, W / 2, y);
           }
-          y += 28;
+          y += 24;
 
           // Top-left Tempo + stacked TimeSig on LEFT + Key/Play/Capo
           ctx.textAlign = 'left'; ctx.fillStyle = '#0f172a';
-          ctx.font = 'bold 20px "Noto Sans TC", sans-serif';
+          ctx.font = `700 17px ${UI_FONT}`;
           ctx.fillText(`♩ = ${src.bpm || 68}`, marginX, y);
           const [tsN, tsD] = (src.measures[0]?.effectiveTimeSig || src.measures[0]?.timeSig || src.timeSig || '4/4').split('/');
-          ctx.textAlign = 'center'; ctx.font = 'bold 16px monospace';
-          ctx.fillText(tsN || '4', marginX + 8, y + 22);
-          ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.3;
-          ctx.beginPath(); ctx.moveTo(marginX + 1, y + 25); ctx.lineTo(marginX + 15, y + 25); ctx.stroke();
-          ctx.fillText(tsD || '4', marginX + 8, y + 40);
-          ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 1.6;
-          ctx.beginPath(); ctx.moveTo(marginX + 24, y + 10); ctx.lineTo(marginX + 24, y + 40); ctx.stroke();
+          ctx.textAlign = 'center'; ctx.font = `700 14px ${UI_FONT}`;
+          ctx.fillText(tsN || '4', marginX + 8, y + 19);
+          ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.2;
+          ctx.beginPath(); ctx.moveTo(marginX + 2, y + 22); ctx.lineTo(marginX + 14, y + 22); ctx.stroke();
+          ctx.fillText(tsD || '4', marginX + 8, y + 36);
+          ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 1.4;
+          ctx.beginPath(); ctx.moveTo(marginX + 22, y + 9); ctx.lineTo(marginX + 22, y + 36); ctx.stroke();
           ctx.textAlign = 'left'; ctx.fillStyle = '#0f172a';
-          ctx.font = 'bold 20px "Noto Sans TC", sans-serif';
+          ctx.font = `700 17px ${UI_FONT}`;
           const keyInfo = `Key: ${src.originalKey || src.key || 'C'}   Play: ${src.key || 'C'}   Capo: ${src.capo || 0}`;
-          ctx.fillText(keyInfo, marginX + 36, y + 32);
+          ctx.fillText(keyInfo, marginX + 34, y + 28);
 
           // Top-right Lyricist / Composer
-          ctx.textAlign = 'right'; ctx.fillStyle = '#475569'; ctx.font = '18px "Noto Sans TC", sans-serif';
-          if (src.lyricist) ctx.fillText(/^作詞/.test(src.lyricist) ? src.lyricist : `作詞：${src.lyricist}`, W - marginX, y);
+          ctx.textAlign = 'right'; ctx.fillStyle = '#334155'; ctx.font = `500 15px ${UI_FONT}`;
+          if (src.lyricist) ctx.fillText(/^作詞/.test(src.lyricist) ? src.lyricist : `作詞：${src.lyricist}`, W - marginX, y + 6);
           if (src.composer) {
             const compTxt = /^(作曲|製譜|編曲)/.test(src.composer) ? src.composer : (src.lyricist ? `作曲：${src.composer}` : src.composer);
-            ctx.fillText(compTxt, W - marginX, y + (src.lyricist ? 26 : 24));
+            ctx.fillText(compTxt, W - marginX, y + 28);
           }
-          y += 66;
+          y += 58;
         } else {
           y = 74;
         }
@@ -5099,16 +5117,16 @@
               let ty = y;
               if (m.section) {
                 ctx.save();
-                ctx.font = 'bold 17px "Noto Sans TC", sans-serif';
-                const tw = ctx.measureText(m.section).width + 18;
-                const bx = mx + 4, by = ty - 18, bh = 25;
-                ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2;
+                ctx.font = `800 14px ${UI_FONT}`;
+                const tw = ctx.measureText(m.section).width + 16;
+                const bx = mx + 4, by = ty - 14, bh = 22;
+                ctx.strokeStyle = '#111827'; ctx.lineWidth = 1.8;
                 if (typeof ctx.roundRect === 'function') {
                   ctx.beginPath(); ctx.roundRect(bx, by, tw, bh, 4); ctx.stroke();
                 } else {
                   ctx.strokeRect(bx, by, tw, bh);
                 }
-                ctx.fillStyle = '#0f172a'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                ctx.fillStyle = '#111827'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
                 ctx.fillText(m.section, bx + tw / 2, by + bh / 2 + 0.5);
                 ctx.restore();
               }
@@ -5132,12 +5150,12 @@
                 ctx.fillText(m.volta, mx + 8, vy + 14);
               }
             });
-            y += 40;
+            y += 32;
           }
 
           // LAYER 1: Chords & Chord Diagrams
           if (showChords || showDiags) {
-            const chordRowH = showDiags ? (showTab ? 98 : 84) : (showTab ? 44 : 34);
+            const chordRowH = showDiags ? (showTab ? 96 : 82) : (showTab ? 42 : 34);
             const chordOnlyBars = !showTab && !showJp;
             if (chordOnlyBars) {
               // Row-start measure number at front of chord bar
@@ -5193,16 +5211,16 @@
                   const diagCx = Math.max(mx + chordPadL + 22, cx + 10);
                   if (showChords) {
                     ctx.textAlign = 'center'; ctx.fillStyle = '#0f172a';
-                    ctx.font = 'bold 25px "Noto Sans TC", sans-serif';
-                    ctx.fillText(name, diagCx, y + 21);
+                    ctx.font = `800 19px ${UI_FONT}`;
+                    ctx.fillText(name, diagCx, y + 17);
                   }
                   const voicing = getChordVoicingLowToHigh(cs.chord, src.key || 'C');
-                  drawCanvasChordDiagram(ctx, diagCx, y + (showChords ? 28 : 4), voicing);
+                  drawCanvasChordDiagram(ctx, diagCx, y + (showChords ? 23 : 4), voicing);
                 } else if (showChords) {
-                  const chordTextX = Math.max(mx + chordPadL + 4, cx - 8);
+                  const chordTextX = Math.max(mx + chordPadL + 6, cx - 4);
                   ctx.textAlign = 'left'; ctx.fillStyle = '#0f172a';
-                  ctx.font = 'bold 25px "Noto Sans TC", sans-serif';
-                  ctx.fillText(name, chordTextX, y + 21);
+                  ctx.font = `800 19px ${UI_FONT}`;
+                  ctx.fillText(name, chordTextX, y + 17);
                 }
               });
             });
@@ -5479,18 +5497,18 @@
             y += staffH + 56;
           }
 
-          // LAYER 3: JIANPU (exact notes jb.jianpu, octaves, underlines, ties/slurs, barlines)
+          // LAYER 3: JIANPU (exact 1:1 proportion with Live Editor)
           if (showJp) {
-            const jpBaseY = y + 26;
+            const jpBaseY = y + 30;
             if (!showTab && rowItems.length) {
-              ctx.textAlign = 'left'; ctx.fillStyle = '#64748b'; ctx.font = 'bold 13px sans-serif';
-              ctx.fillText(String(rowItems[0].mIdx + 1), gridX0 + 4, jpBaseY - 25);
+              ctx.textAlign = 'left'; ctx.fillStyle = '#94a3b8'; ctx.font = `700 11.5px ${UI_FONT}`;
+              ctx.fillText(String(rowItems[0].mIdx + 1), gridX0 + 4, jpBaseY - 22);
             }
             // Measure barlines for Jianpu
             for (let b = 0; b <= cols; b++) {
               const bx = barXs[b];
-              ctx.strokeStyle = '#334155'; ctx.lineWidth = 1.8;
-              ctx.beginPath(); ctx.moveTo(bx, jpBaseY - 22); ctx.lineTo(bx, jpBaseY + 12); ctx.stroke();
+              ctx.strokeStyle = '#334155'; ctx.lineWidth = 1.6;
+              ctx.beginPath(); ctx.moveTo(bx, jpBaseY - 19); ctx.lineTo(bx, jpBaseY + 10); ctx.stroke();
             }
 
             rowItems.forEach(({ m, mIdx }, ci) => {
@@ -5500,20 +5518,20 @@
               if (showJpTs) {
                 const [jn, jd] = String(mIdx === 0 ? getEffectiveTimeSigAt(src.measures, mIdx, src.timeSig) : changedTs).split('/');
                 const tsX = mx + 14;
-                const tsMidY = jpBaseY - 6;
+                const tsMidY = jpBaseY - 5;
                 ctx.save();
                 ctx.fillStyle = '#0f172a'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-                ctx.font = '900 16px monospace';
-                ctx.fillText(jn || '4', tsX, tsMidY - 8);
-                ctx.fillText(jd || '4', tsX, tsMidY + 8);
+                ctx.font = '900 15px Georgia, "Times New Roman", serif';
+                ctx.fillText(jn || '4', tsX, tsMidY - 7.5);
+                ctx.fillText(jd || '4', tsX, tsMidY + 7.5);
                 ctx.restore();
               }
               const jpPadL = showTab
                 ? ((m.repeatStart ? 24 : 10) + (ci > 0 && Boolean(changedTs) ? 32 : 0))
-                : (showJpTs ? 28 : 0);
+                : (showJpTs ? 28 : 4);
               const jpPadR = showTab ? (m.repeatEnd ? 24 : 8) : 4;
               const jpBeats = m.jianpuBeats || [];
-              const layout = getProportionalLayout(jpBeats, Math.max(40, mW - jpPadL - jpPadR)).map(it => ({ ...it, cx: it.cx + jpPadL }));
+              const layout = getExportJpLayout(jpBeats, Math.max(40, mW - jpPadL - jpPadR)).map(it => ({ ...it, cx: it.cx + jpPadL }));
 
               jpBeats.forEach((jb, bi) => {
                 const bx = mx + layout[bi].cx;
@@ -5530,71 +5548,71 @@
                 if (s.endsWith('_')) { isLow = true; s = s.slice(0, -1); }
 
                 ctx.textAlign = 'center'; ctx.fillStyle = '#0f172a';
-                ctx.font = 'bold 23px monospace';
+                ctx.font = '700 17px "SF Mono", Menlo, ui-monospace, monospace';
                 ctx.fillText(s, bx, jpBaseY);
 
                 // Accidental (# / b / ♮)
                 if (accPrefix) {
-                  ctx.font = 'bold 14px sans-serif';
-                  ctx.fillText(accPrefix, bx - 12, jpBaseY - 9);
+                  ctx.font = `900 11px ${UI_FONT}`;
+                  ctx.fillText(accPrefix, bx - 9, jpBaseY - 7);
                 }
-                // Grace note (small bold digit + crisp double underline beneath, matching .jp-grace)
+                // Grace note
                 if (jb.grace) {
                   let gs = String(jb.grace);
                   const gHigh = gs.endsWith('^'); if (gHigh) gs = gs.slice(0, -1);
                   const gLow = gs.endsWith('_'); if (gLow) gs = gs.slice(0, -1);
-                  const gx = bx - 14, gy = jpBaseY - 7;
+                  const gx = bx - 10, gy = jpBaseY - 6;
                   ctx.textAlign = 'center'; ctx.fillStyle = '#0f172a';
-                  ctx.font = 'bold 14px monospace';
+                  ctx.font = '800 11px "SF Mono", Menlo, ui-monospace, monospace';
                   ctx.fillText(gs, gx, gy);
-                  const gw = Math.max(9, ctx.measureText(gs).width + 2);
-                  ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.3;
+                  const gw = Math.max(7, ctx.measureText(gs).width + 1.5);
+                  ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.1;
                   ctx.beginPath();
-                  ctx.moveTo(gx - gw / 2, gy + 2.5); ctx.lineTo(gx + gw / 2, gy + 2.5);
-                  ctx.moveTo(gx - gw / 2, gy + 5.5); ctx.lineTo(gx + gw / 2, gy + 5.5);
+                  ctx.moveTo(gx - gw / 2, gy + 2); ctx.lineTo(gx + gw / 2, gy + 2);
+                  ctx.moveTo(gx - gw / 2, gy + 4.5); ctx.lineTo(gx + gw / 2, gy + 4.5);
                   ctx.stroke();
-                  if (gHigh) { ctx.beginPath(); ctx.arc(gx, gy - 14, 1.6, 0, Math.PI * 2); ctx.fill(); }
-                  if (gLow) { ctx.beginPath(); ctx.arc(gx, gy + 9, 1.6, 0, Math.PI * 2); ctx.fill(); }
+                  if (gHigh) { ctx.beginPath(); ctx.arc(gx, gy - 11, 1.3, 0, Math.PI * 2); ctx.fill(); }
+                  if (gLow) { ctx.beginPath(); ctx.arc(gx, gy + 7.5, 1.3, 0, Math.PI * 2); ctx.fill(); }
                 }
-                // Dotted note
+                // Dotted note (exact 3.5px editor ratio -> 2.1px radius)
                 if (jb.dotted) {
-                  ctx.beginPath(); ctx.arc(bx + 11.5, jpBaseY - 6, 2.0, 0, Math.PI * 2); ctx.fill();
+                  ctx.beginPath(); ctx.arc(bx + 8.5, jpBaseY - 4.5, 2.1, 0, Math.PI * 2); ctx.fill();
                 }
-                // High octave dot(s) directly above number (1 dot = ^, 2 stacked dots = ^^)
+                // High octave dot(s)
                 if (highDots >= 1) {
-                  ctx.beginPath(); ctx.arc(bx, jpBaseY - 23, 2.5, 0, Math.PI * 2); ctx.fill();
+                  ctx.beginPath(); ctx.arc(bx, jpBaseY - 18.5, 2.0, 0, Math.PI * 2); ctx.fill();
                 }
                 if (highDots === 2) {
-                  ctx.beginPath(); ctx.arc(bx, jpBaseY - 29.5, 2.5, 0, Math.PI * 2); ctx.fill();
+                  ctx.beginPath(); ctx.arc(bx, jpBaseY - 24, 2.0, 0, Math.PI * 2); ctx.fill();
                 }
-                // Low octave dot directly below number / underlines
+                // Low octave dot
                 if (isLow) {
                   const has2 = jb.duration === '16' || jb.duration === '16s';
                   const has1 = jb.duration === '8' || jb.duration === '8t' || has2;
-                  const lowY = jpBaseY + (has2 ? 18 : (has1 ? 13 : 8));
-                  ctx.beginPath(); ctx.arc(bx, lowY, 2.6, 0, Math.PI * 2); ctx.fill();
+                  const lowY = jpBaseY + (has2 ? 14 : (has1 ? 10 : 6));
+                  ctx.beginPath(); ctx.arc(bx, lowY, 2.0, 0, Math.PI * 2); ctx.fill();
                 }
-                // Incoming cross-row half-arc on first note of row if previous row's last note had a tie/slur
+                // Incoming cross-row half-arc
                 if (ci === 0 && bi === 0 && mIdx > 0) {
                   const prevM = src.measures?.[mIdx - 1];
                   const prevLast = (prevM?.jianpuBeats?.length || 0) - 1;
                   if (prevLast >= 0) {
                     const prevArc = resolveJianpuArcType(src.measures || [], mIdx - 1, prevLast);
                     if (prevArc === 'tie' || prevArc === 'slur') {
-                      const arcInY = highDots >= 2 ? (jpBaseY - 35) : (highDots === 1 ? (jpBaseY - 29) : (jpBaseY - 21));
-                      const sxIn = Math.max(mx + 2, bx - 22);
-                      ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.7; ctx.lineCap = 'round';
+                      const arcInY = highDots >= 2 ? (jpBaseY - 28.5) : (highDots === 1 ? (jpBaseY - 23) : (jpBaseY - 16));
+                      const sxIn = Math.max(mx + 2, bx - 18);
+                      ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.6; ctx.lineCap = 'round';
                       ctx.beginPath();
-                      ctx.moveTo(sxIn, arcInY - 5);
-                      ctx.quadraticCurveTo((sxIn + bx - 3) / 2, arcInY - 11, bx - 3, arcInY);
+                      ctx.moveTo(sxIn, arcInY - 4);
+                      ctx.quadraticCurveTo((sxIn + bx - 2.5) / 2, arcInY - 9, bx - 2.5, arcInY);
                       ctx.stroke();
                     }
                   }
                 }
-                // Tie / Slur arc to next note (unified black ink, exact center-to-center across barlines & timeSigs)
+                // Tie / Slur arc to next note
                 const expArcType = resolveJianpuArcType(src.measures || [], mIdx, bi);
                 if (expArcType === 'tie' || expArcType === 'slur') {
-                  let nextX = bx + 28;
+                  let nextX = bx + 22;
                   let nextHigh = 0;
                   const getHighOf = (b) => {
                     if (!b) return 0;
@@ -5613,20 +5631,20 @@
                     const nextShowJpTs = !showTab && Boolean(nextChangedTs);
                     const nextPadL = showTab
                       ? ((nextM.repeatStart ? 24 : 10) + (Boolean(nextChangedTs) ? 32 : 0))
-                      : (nextShowJpTs ? 28 : 0);
+                      : (nextShowJpTs ? 28 : 4);
                     const nextPadR = showTab ? (nextM.repeatEnd ? 24 : 8) : 4;
-                    const nLay = getProportionalLayout(nextM.jianpuBeats || [], Math.max(40, nextRect.w - nextPadL - nextPadR));
+                    const nLay = getExportJpLayout(nextM.jianpuBeats || [], Math.max(40, nextRect.w - nextPadL - nextPadR));
                     if (nLay.length) nextX = nextRect.x + nextPadL + nLay[0].cx;
                     nextHigh = getHighOf(nextM.jianpuBeats?.[0]);
                   } else {
                     nextX = mx + mW - 2;
                   }
                   const maxArcHigh = Math.max(highDots, nextHigh);
-                  const arcY = maxArcHigh >= 2 ? (jpBaseY - 35) : (maxArcHigh === 1 ? (jpBaseY - 29) : (jpBaseY - 21));
-                  const span = Math.max(12, nextX - bx);
-                  const lift = Math.min(15, Math.max(9, span * 0.2));
-                  const inset = Math.min(3.5, span * 0.12);
-                  ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.7; ctx.lineCap = 'round';
+                  const arcY = maxArcHigh >= 2 ? (jpBaseY - 28.5) : (maxArcHigh === 1 ? (jpBaseY - 23) : (jpBaseY - 16));
+                  const span = Math.max(10, nextX - bx);
+                  const lift = Math.min(13, Math.max(7, span * 0.2));
+                  const inset = Math.min(3, span * 0.12);
+                  ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.6; ctx.lineCap = 'round';
                   ctx.beginPath();
                   ctx.moveTo(bx + inset, arcY);
                   ctx.quadraticCurveTo((bx + nextX) / 2, arcY - lift, nextX - inset, arcY);
@@ -5635,23 +5653,23 @@
               });
 
               // Jianpu connected underlines (8th single, 16th double, tuplets)
-              const ul1Y = jpBaseY + 6, ul2Y = jpBaseY + 11.5;
+              const ul1Y = jpBaseY + 4.5, ul2Y = jpBaseY + 8.5;
               getBeatGroupsFromTrack(jpBeats, m).forEach(g => {
-                const p0 = Math.min(9, layout[g[0].idx].width * 0.4);
-                const p1 = Math.min(9, layout[g[g.length - 1].idx].width * 0.4);
+                const p0 = Math.min(7, layout[g[0].idx].width * 0.38);
+                const p1 = Math.min(7, layout[g[g.length - 1].idx].width * 0.38);
                 const x1 = mx + layout[g[0].idx].cx - p0;
                 const x2 = mx + layout[g[g.length - 1].idx].cx + p1;
-                ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2.2;
+                ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.8;
                 ctx.beginPath(); ctx.moveTo(x1, ul1Y); ctx.lineTo(x2, ul1Y); ctx.stroke();
 
                 let run = [];
                 const flush16 = () => {
                   if (!run.length) return;
-                  const rp0 = Math.min(8.5, layout[run[0].idx].width * 0.4);
-                  const rp1 = Math.min(8.5, layout[run[run.length - 1].idx].width * 0.4);
+                  const rp0 = Math.min(6.5, layout[run[0].idx].width * 0.38);
+                  const rp1 = Math.min(6.5, layout[run[run.length - 1].idx].width * 0.38);
                   const rx1 = mx + layout[run[0].idx].cx - rp0;
                   const rx2 = mx + layout[run[run.length - 1].idx].cx + rp1;
-                  ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(rx1, ul2Y); ctx.lineTo(rx2, ul2Y); ctx.stroke();
+                  ctx.lineWidth = 1.8; ctx.beginPath(); ctx.moveTo(rx1, ul2Y); ctx.lineTo(rx2, ul2Y); ctx.stroke();
                   run = [];
                 };
                 g.forEach(it => { if (it.dur === '16' || it.dur === '16s') run.push(it); else flush16(); });
@@ -5666,27 +5684,37 @@
                     if (b?.octave === 1 || s.endsWith('^')) return 1;
                     return 0;
                   }));
-                  const topY = maxHigh >= 2 ? (jpBaseY - 40) : (maxHigh === 1 ? (jpBaseY - 34) : (jpBaseY - 28));
+                  const yBot = maxHigh >= 2 ? (jpBaseY - 28) : (maxHigh === 1 ? (jpBaseY - 22.5) : (jpBaseY - 16));
+                  const yTop = yBot - 7.5;
                   const lbl = g.every(it => it.dur === '16s') ? '6' : '3';
-                  ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.6;
+                  const gap = Math.min(9, Math.max(6, (x2 - x1) * 0.2));
+                  const lxEnd = Math.max(x1 + 2, midX - gap);
+                  const rxStart = Math.min(x2 - 2, midX + gap);
+                  ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.45;
                   ctx.beginPath();
-                  ctx.moveTo(x1 + 2, topY + 10);
-                  ctx.quadraticCurveTo(x1 + (midX - x1) * 0.35, topY - 1, midX - 9, topY);
-                  ctx.moveTo(midX + 9, topY);
-                  ctx.quadraticCurveTo(x2 - (x2 - midX) * 0.35, topY - 1, x2 - 2, topY + 10);
+                  ctx.moveTo(x1, yBot); ctx.quadraticCurveTo((x1 + lxEnd) / 2, yTop - 1, lxEnd, yTop);
+                  ctx.moveTo(rxStart, yTop); ctx.quadraticCurveTo((rxStart + x2) / 2, yTop - 1, x2, yBot);
                   ctx.stroke();
-                  ctx.fillStyle = '#0f172a'; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center';
-                  ctx.fillText(lbl, midX, topY + 4);
+                  ctx.save();
+                  ctx.fillStyle = '#0f172a'; ctx.font = `900 11.5px ${UI_FONT}`;
+                  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                  ctx.fillText(lbl, midX, yTop + 1);
+                  ctx.restore();
                 }
               });
             });
-            y += 56;
+            y += 46;
           }
 
-          // LAYER 4: Lyrics — Line 1 (+ Line 2 when any measure in row has 2nd-verse lyrics)
+          // LAYER 4: Lyrics — Line 1 (+ Line 2 when any measure in row has 2nd-verse lyrics, exact 1:1 with Live Editor)
           if (showLyrics) {
-            const drawLyricLineOnCanvas = (lineIdx, baseY, fillColor) => {
+            const hasLine2InRow = rowItems.some(({ m }) => measureHasLyricLine(m, 1));
+            const maxLines = hasLine2InRow ? 2 : 1;
+            for (let lineIdx = 0; lineIdx < maxLines; lineIdx++) {
               const lk = getLyricKeys(lineIdx);
+              const lyrY = y + 18;
+              ctx.fillStyle = lineIdx === 1 ? '#475569' : '#0f172a';
+              ctx.font = `500 16px ${UI_FONT}`;
               rowItems.forEach(({ m, mIdx }, ci) => {
                 const { x: mx, w: mW } = rowRects[ci];
                 const hasJp = measureHasJianpuMelody(m);
@@ -5694,47 +5722,32 @@
                   const changedTs = getDisplayTimeSigChange(src.measures, mIdx, src.timeSig);
                   const lyrPadL = showTab
                     ? ((m.repeatStart ? 24 : 10) + (ci > 0 && Boolean(changedTs) ? 32 : 0))
-                    : ((mIdx === 0 || Boolean(changedTs)) ? 28 : 0);
+                    : ((mIdx === 0 || Boolean(changedTs)) ? 28 : 4);
                   const lyrPadR = showTab ? (m.repeatEnd ? 24 : 8) : 4;
-                  const layout = getProportionalLayout(m.jianpuBeats || [], Math.max(40, mW - lyrPadL - lyrPadR)).map(it => ({ ...it, cx: it.cx + lyrPadL }));
+                  const layout = getExportJpLayout(m.jianpuBeats || [], Math.max(40, mW - lyrPadL - lyrPadR)).map(it => ({ ...it, cx: it.cx + lyrPadL }));
                   (m.jianpuBeats || []).forEach((jb, bi) => {
                     const lb = m[lk.beats]?.[bi];
-                    if (lb?.lyric && !isJianpuLyricSkipped(m, bi, mIdx, src.measures || [])) {
-                      ctx.textAlign = 'center'; ctx.fillStyle = fillColor; ctx.font = '500 20px "Noto Sans TC", sans-serif';
-                      ctx.fillText(lb.lyric, mx + layout[bi].cx, baseY);
+                    if (lb?.lyric && !isJianpuLyricSkipped(m, bi, mIdx)) {
+                      ctx.textAlign = 'center';
+                      ctx.fillText(lb.lyric, mx + layout[bi].cx, lyrY);
                     }
                   });
                 } else {
-                  const freeTxt = (typeof m[lk.free] === 'string')
-                    ? m[lk.free]
-                    : (m[lk.beats] || []).map(x => x.lyric || '').join('');
+                  const freeTxt = (typeof m[lk.free] === 'string' && m[lk.free].trim())
+                    ? m[lk.free].trim()
+                    : (m[lk.beats] || []).map(x => x.lyric || '').join('').trim();
                   if (freeTxt) {
-                    ctx.textAlign = 'left'; ctx.fillStyle = fillColor; ctx.font = '500 20px "Noto Sans TC", sans-serif';
-                    ctx.fillText(freeTxt, mx + 10 + (m[lk.dx] || 0) * 1.4, baseY);
+                    const dx = (m[lk.dx] || 0) * 1.24;
+                    ctx.textAlign = 'left';
+                    ctx.fillText(freeTxt, mx + 6 + dx, lyrY);
                   }
                 }
               });
-            };
-            drawLyricLineOnCanvas(0, y + 22, '#1e293b');
-            y += 36;
-            if (rowHasLyricLine2(row)) {
-              drawLyricLineOnCanvas(1, y + 18, '#475569');
-              y += 28;
+              y += (lineIdx === 0 && maxLines === 2) ? 24 : 26;
             }
           }
 
-          // LAYER 5: Bottom-right D.S. / D.C.
-          if (rowItems.some(({ m }) => m.navSign === 'D.S.' || m.navSign === 'D.C.')) {
-            rowItems.forEach(({ m }, ci) => {
-              if (m.navSign === 'D.S.' || m.navSign === 'D.C.') {
-                ctx.textAlign = 'right'; ctx.fillStyle = '#0f172a'; ctx.font = 'italic bold 16px serif';
-                ctx.fillText(m.navSign, rowRects[ci].x + rowRects[ci].w - 4, y + 12);
-              }
-            });
-            y += 22;
-          }
-
-          y += Math.max(8, 20 + extraGapAdjust);
+          y += Math.max(16, 36 + extraGapAdjust);
         });
         ctx.restore();
 
