@@ -6,7 +6,6 @@
   <title>Guitar Pro iPad — 吉他打譜與手寫辨識工作室</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
   <style>
     :root {
       --bg-app: #0f172a;
@@ -5059,7 +5058,7 @@
           ctx.textAlign = 'right'; ctx.fillStyle = '#475569'; ctx.font = '18px "Noto Sans TC", sans-serif';
           if (src.lyricist) ctx.fillText(/^作詞/.test(src.lyricist) ? src.lyricist : `作詞：${src.lyricist}`, W - marginX, y);
           if (src.composer) {
-            const compTxt = /^作曲/.test(src.composer) ? src.composer : (src.lyricist ? `作曲：${src.composer}` : src.composer);
+            const compTxt = /^(作曲|製譜|編曲)/.test(src.composer) ? src.composer : (src.lyricist ? `作曲：${src.composer}` : src.composer);
             ctx.fillText(compTxt, W - marginX, y + (src.lyricist ? 26 : 24));
           }
           y += 66;
@@ -5080,7 +5079,7 @@
           const rowItems = row.items;
           const cols = rowItems.length;
           const gridX0 = marginX + clefW;
-          const rowWeights = rowItems.map(({ m }) => getMeasureRowWeight(m));
+          const rowWeights = rowItems.map(({ m, mIdx }) => getMeasureRowWeight(m, mIdx, src.measures, src.timeSig));
           const rowWeightSum = rowWeights.reduce((a, b) => a + b, 0) || 1;
           const rowRects = [];
           const barXs = [gridX0];
@@ -5099,12 +5098,19 @@
               const { x: mx, w: mW } = rowRects[ci];
               let ty = y;
               if (m.section) {
+                ctx.save();
                 ctx.font = 'bold 17px "Noto Sans TC", sans-serif';
                 const tw = ctx.measureText(m.section).width + 18;
+                const bx = mx + 4, by = ty - 18, bh = 25;
                 ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2;
-                ctx.strokeRect(mx + 4, ty - 18, tw, 24);
-                ctx.fillStyle = '#0f172a'; ctx.textAlign = 'left';
-                ctx.fillText(m.section, mx + 13, ty);
+                if (typeof ctx.roundRect === 'function') {
+                  ctx.beginPath(); ctx.roundRect(bx, by, tw, bh, 4); ctx.stroke();
+                } else {
+                  ctx.strokeRect(bx, by, tw, bh);
+                }
+                ctx.fillStyle = '#0f172a'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                ctx.fillText(m.section, bx + tw / 2, by + bh / 2 + 0.5);
+                ctx.restore();
               }
               if (m.textNote) {
                 ctx.fillStyle = '#4338ca'; ctx.font = 'italic bold 16px "Noto Sans TC", sans-serif'; ctx.textAlign = 'left';
@@ -5476,6 +5482,10 @@
           // LAYER 3: JIANPU (exact notes jb.jianpu, octaves, underlines, ties/slurs, barlines)
           if (showJp) {
             const jpBaseY = y + 26;
+            if (!showTab && rowItems.length) {
+              ctx.textAlign = 'left'; ctx.fillStyle = '#64748b'; ctx.font = 'bold 13px sans-serif';
+              ctx.fillText(String(rowItems[0].mIdx + 1), gridX0 + 4, jpBaseY - 25);
+            }
             // Measure barlines for Jianpu
             for (let b = 0; b <= cols; b++) {
               const bx = barXs[b];
@@ -5490,9 +5500,13 @@
               if (showJpTs) {
                 const [jn, jd] = String(mIdx === 0 ? getEffectiveTimeSigAt(src.measures, mIdx, src.timeSig) : changedTs).split('/');
                 const tsX = mx + 14;
-                ctx.fillStyle = '#0f172a'; ctx.textAlign = 'center'; ctx.font = '900 16px monospace';
-                ctx.fillText(jn || '4', tsX, jpBaseY - 6);
-                ctx.fillText(jd || '4', tsX, jpBaseY + 10);
+                const tsMidY = jpBaseY - 6;
+                ctx.save();
+                ctx.fillStyle = '#0f172a'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                ctx.font = '900 16px monospace';
+                ctx.fillText(jn || '4', tsX, tsMidY - 8);
+                ctx.fillText(jd || '4', tsX, tsMidY + 8);
+                ctx.restore();
               }
               const jpPadL = showTab
                 ? ((m.repeatStart ? 24 : 10) + (ci > 0 && Boolean(changedTs) ? 32 : 0))
@@ -5559,6 +5573,23 @@
                   const has1 = jb.duration === '8' || jb.duration === '8t' || has2;
                   const lowY = jpBaseY + (has2 ? 18 : (has1 ? 13 : 8));
                   ctx.beginPath(); ctx.arc(bx, lowY, 2.6, 0, Math.PI * 2); ctx.fill();
+                }
+                // Incoming cross-row half-arc on first note of row if previous row's last note had a tie/slur
+                if (ci === 0 && bi === 0 && mIdx > 0) {
+                  const prevM = src.measures?.[mIdx - 1];
+                  const prevLast = (prevM?.jianpuBeats?.length || 0) - 1;
+                  if (prevLast >= 0) {
+                    const prevArc = resolveJianpuArcType(src.measures || [], mIdx - 1, prevLast);
+                    if (prevArc === 'tie' || prevArc === 'slur') {
+                      const arcInY = highDots >= 2 ? (jpBaseY - 35) : (highDots === 1 ? (jpBaseY - 29) : (jpBaseY - 21));
+                      const sxIn = Math.max(mx + 2, bx - 22);
+                      ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.7; ctx.lineCap = 'round';
+                      ctx.beginPath();
+                      ctx.moveTo(sxIn, arcInY - 5);
+                      ctx.quadraticCurveTo((sxIn + bx - 3) / 2, arcInY - 11, bx - 3, arcInY);
+                      ctx.stroke();
+                    }
+                  }
                 }
                 // Tie / Slur arc to next note (unified black ink, exact center-to-center across barlines & timeSigs)
                 const expArcType = resolveJianpuArcType(src.measures || [], mIdx, bi);
@@ -6004,7 +6035,7 @@
         const base = (src.title || 'guitar_score').replace(/[\\/:*?"<>|]/g, '_');
         document.getElementById('exportModal').classList.add('hidden');
         showToast('正在產生高解析度 A4 PDF…');
-        const canvases = await captureWysiwygPageCanvases(src);
+        const canvases = renderScorePagesToCanvases(src);
         if (!canvases.length) { showToast('目前沒有可匯出的樂譜頁面'); return; }
         const pdfBlob = await buildMultiPagePdfBlob(canvases);
         const pdfFile = new File([pdfBlob], `${base}.pdf`, { type: 'application/pdf' });
@@ -6023,7 +6054,7 @@
         const base = (src.title || 'guitar_score').replace(/[\\/:*?"<>|]/g, '_');
         document.getElementById('exportModal').classList.add('hidden');
         showToast(`正在產生 ${ext.toUpperCase()} 圖片…`);
-        const canvases = await captureWysiwygPageCanvases(src);
+        const canvases = renderScorePagesToCanvases(src);
         if (!canvases.length) { showToast('目前沒有可匯出的樂譜頁面'); return; }
 
         if (state.exportImgMode === 'merged' && canvases.length > 1) {
