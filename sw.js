@@ -1,4 +1,4 @@
-const CACHE_NAME = 'guitar-pro-ipad-v25';
+const CACHE_NAME = 'guitar-pro-ipad-v26';
 const CORE_ASSETS = [
   './',
   './index.html',
