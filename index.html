@@ -6,6 +6,7 @@
   <title>Guitar Pro iPad — 吉他打譜與手寫辨識工作室</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
   <style>
     :root {
       --bg-app: #0f172a;
@@ -95,6 +96,20 @@
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     .safe-top-bar { padding-top: max(calc(env(safe-area-inset-top, 0px) + 10px), 24px) !important; }
+    body.exporting-score .no-print { display: none !important; }
+    body.exporting-score .paper-sheet { box-shadow: none !important; border-radius: 0 !important; }
+    body.exporting-score .selected-chord,
+    body.exporting-score .selected-tab,
+    body.exporting-score .selected-jianpu,
+    body.exporting-score .selected-lyric,
+    body.exporting-score .marquee-selected {
+      background: transparent !important;
+      box-shadow: none !important;
+      outline: none !important;
+      border-color: transparent !important;
+    }
+    body.exporting-score .export-hide-empty { visibility: hidden !important; }
+    body.exporting-score input::placeholder { color: transparent !important; }
     .seg-btn { transition: all 0.12s ease; user-select: none; }
     .seg-btn:active { transform: scale(0.96); }
     .marquee-selected {
@@ -1040,6 +1055,22 @@
         </button>
       </div>
       <button id="cancelExportModalBtn" class="seg-btn w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold">取消</button>
+    </div>
+  </div>
+
+  <!-- SHARE READY MODAL (Guarantees synchronous user-gesture tap for iPadOS Native Share Sheet) -->
+  <div id="shareReadyModal" class="no-print hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-[#121a2d] border border-slate-700/80 rounded-2xl shadow-2xl w-full max-w-sm p-5 text-center">
+      <div class="w-12 h-12 rounded-2xl bg-teal-500/20 border border-teal-500/40 text-teal-300 flex items-center justify-center mx-auto mb-3">
+        <i data-lucide="share" class="w-6 h-6"></i>
+      </div>
+      <h3 class="text-base font-black text-white">檔案已準備完成</h3>
+      <p id="shareReadyInfo" class="text-xs text-slate-300 mt-1 mb-4"></p>
+      <div class="flex flex-col gap-2">
+        <button id="shareReadyTriggerBtn" class="seg-btn w-full py-3 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 text-sm font-black shadow-lg">開啟系統儲存／分享選單</button>
+        <button id="shareReadyDownloadBtn" class="seg-btn w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold">直接下載檔案</button>
+        <button id="shareReadyCancelBtn" class="seg-btn w-full py-2 rounded-xl text-slate-400 hover:text-white text-xs font-semibold">關閉</button>
+      </div>
     </div>
   </div>
 
@@ -2065,7 +2096,7 @@
     }
 
     function drawJianpuRowArcs() {
-      const scale = (state.zoom || 100) / 100 || 1;
+      const scale = document.body.classList.contains('exporting-score') ? 1 : ((state.zoom || 100) / 100 || 1);
       document.querySelectorAll('.jp-row-wrap').forEach(rowEl => {
         const svg = rowEl.querySelector('.jp-row-arcs-svg');
         if (!svg) return;
@@ -2073,6 +2104,8 @@
         if (!rowRect.width) return;
         const rowW = rowRect.width / scale;
         const rowH = rowRect.height / scale;
+        svg.setAttribute('width', rowW.toFixed(1));
+        svg.setAttribute('height', rowH.toFixed(1));
         svg.setAttribute('viewBox', `0 0 ${rowW.toFixed(1)} ${rowH.toFixed(1)}`);
         const digits = rowEl.querySelectorAll('[data-jp-digit-m]');
         let paths = '';
@@ -2139,6 +2172,8 @@
         if (!rowRect.width) return;
         const rowW = rowRect.width / scale;
         const rowH = rowRect.height / scale;
+        svg.setAttribute('width', rowW.toFixed(1));
+        svg.setAttribute('height', rowH.toFixed(1));
         svg.setAttribute('viewBox', `0 0 ${rowW.toFixed(1)} ${rowH.toFixed(1)}`);
         let paths = '';
         rowEl.querySelectorAll('[data-tab-m]').forEach(elA => {
@@ -2489,7 +2524,7 @@
                       const lyricDisp = lyricText ? lyricText.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') : '·';
                       const lyricFontCls = 'text-xs sm:text-[13px]';
                       html += `<div class="beat-col ${isSel ? 'selected-lyric' : ''} relative ${lyricCellAlign} min-h-[22px] flex items-center overflow-visible" data-track="lyrics" data-m="${mIdx}" data-i="${lIdx}" data-lyric-line="${lineIdx}">
-                        <span data-lyric-disp-m="${mIdx}" data-lyric-disp-i="${lIdx}" data-lyric-disp-line="${lineIdx}" class="pointer-events-none block whitespace-nowrap leading-snug ${lyricFontCls} font-medium ${lyricText ? inkCls : emptyCls}">${lyricDisp}</span>
+                        <span data-lyric-disp-m="${mIdx}" data-lyric-disp-i="${lIdx}" data-lyric-disp-line="${lineIdx}" class="pointer-events-none block whitespace-nowrap leading-snug ${lyricFontCls} font-medium ${lyricText ? inkCls : emptyCls + ' export-hide-empty'}">${lyricDisp}</span>
                         <input type="text" data-lyric-m="${mIdx}" data-lyric-i="${lIdx}" data-lyric-line="${lineIdx}" value="${lyricText.replace(/"/g,'&quot;')}" placeholder="·"
                           class="absolute inset-0 w-full h-full opacity-0 focus:opacity-100 focus:z-20 focus:w-auto focus:min-w-[32px] focus:px-1 focus:bg-white focus:shadow-sm focus:border-b focus:border-rose-400 focus:outline-none rounded-sm text-left ${lyricFontCls} font-medium ${inkCls} placeholder:text-slate-300" />
                       </div>`;
@@ -4806,8 +4841,8 @@
     }
     function openExportModal(projectData = null) {
       exportTargetProject = projectData;
-      const src = getExportSourceData();
-      const pageCount = Math.max(1, renderScorePagesToCanvases(src).length);
+      const domSheets = !projectData ? document.querySelectorAll('#pagesContainer .paper-sheet').length : 0;
+      const pageCount = Math.max(1, domSheets || computePagesAndRows().length);
       document.getElementById('exportModalSubtitle').textContent = `選擇欲匯出的檔案格式（目前共 ${pageCount} 頁 A4）：`;
       syncExportImgModeUI();
       document.getElementById('exportModal').classList.remove('hidden');
@@ -5738,15 +5773,232 @@
       });
     }
 
+    let pendingSharePayload = null;
+    function formatByteSize(bytes) {
+      if (bytes < 1024) return `${bytes} B`;
+      if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+      return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+    }
+    async function downloadFilesFallback(files, fallbackZipName) {
+      if (files.length === 1) {
+        downloadBlob(files[0], files[0].name);
+        showToast(`已下載：${files[0].name}`);
+        return;
+      }
+      const entries = await Promise.all(files.map(async f => ({
+        name: f.name,
+        data: new Uint8Array(await f.arrayBuffer())
+      })));
+      const zipBlob = buildZipBlob(entries);
+      downloadBlob(zipBlob, fallbackZipName || 'GuitarScore_Export.zip');
+      showToast(`已打包為 ZIP 下載（共 ${files.length} 個檔案）`);
+    }
+    function openShareReadyModal(files, shareTitle, fallbackZipName) {
+      pendingSharePayload = { files, shareTitle, fallbackZipName };
+      const totalBytes = files.reduce((s, f) => s + (f.size || 0), 0);
+      const isImg = files.every(f => f.type.startsWith('image/'));
+      const desc = files.length === 1
+        ? `${files[0].name}（${formatByteSize(totalBytes)}）`
+        : `${files.length} 個${isImg ? '影像' : '檔案'}（${formatByteSize(totalBytes)}）`;
+      const infoEl = document.getElementById('shareReadyInfo');
+      if (infoEl) infoEl.textContent = desc;
+      document.getElementById('shareReadyModal')?.classList.remove('hidden');
+    }
+    async function shareOrSaveFiles(files, shareTitle, fallbackZipName) {
+      if (!files || !files.length) return;
+      if (navigator.canShare && navigator.canShare({ files })) {
+        try {
+          await navigator.share({ files, title: shareTitle });
+          showToast(`已開啟系統分享／儲存：${shareTitle}`);
+          return;
+        } catch (shareErr) {
+          if (shareErr && shareErr.name === 'AbortError') return;
+          openShareReadyModal(files, shareTitle, fallbackZipName);
+          return;
+        }
+      }
+      await downloadFilesFallback(files, fallbackZipName);
+    }
+
+    async function captureWysiwygPageCanvases(src) {
+      const sheets = !exportTargetProject ? Array.from(document.querySelectorAll('#pagesContainer .paper-sheet')) : [];
+      if (!sheets.length || typeof html2canvas !== 'function') {
+        return renderScorePagesToCanvases(src);
+      }
+      const zoomWrap = document.getElementById('zoomWrapper');
+      const prevTransform = zoomWrap ? zoomWrap.style.transform : '';
+      const prevTransition = zoomWrap ? zoomWrap.style.transition : '';
+      const hwCanvas = document.getElementById('scoreHandwritingOverlay');
+      const hasHwStrokes = Array.isArray(state.handwritingStrokes) && state.handwritingStrokes.length > 0 && hwCanvas && !hwCanvas.classList.contains('hidden');
+      const savedSvgs = [];
+      const savedInputs = [];
+      try {
+        if (document.activeElement && typeof document.activeElement.blur === 'function') document.activeElement.blur();
+        document.body.classList.add('exporting-score');
+        if (zoomWrap) {
+          zoomWrap.style.transition = 'none';
+          zoomWrap.style.transform = 'none';
+        }
+        drawJianpuRowArcs();
+        await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+
+        const wrapRect = zoomWrap ? zoomWrap.getBoundingClientRect() : null;
+        const canvases = [];
+        for (const sheet of sheets) {
+          sheet.querySelectorAll('svg').forEach(svg => {
+            const rect = svg.getBoundingClientRect();
+            if (rect.width > 0 && rect.height > 0) {
+              savedSvgs.push({ svg, w: svg.getAttribute('width'), h: svg.getAttribute('height') });
+              svg.setAttribute('width', String(Math.round(rect.width)));
+              svg.setAttribute('height', String(Math.round(rect.height)));
+            }
+          });
+          sheet.querySelectorAll('input[type="text"]').forEach(inp => {
+            if (!inp.value || !inp.value.trim()) {
+              savedInputs.push({ inp, vis: inp.style.visibility });
+              inp.style.visibility = 'hidden';
+            }
+          });
+
+          const cv = await html2canvas(sheet, {
+            scale: 2,
+            backgroundColor: '#ffffff',
+            useCORS: true,
+            logging: false,
+            scrollX: 0,
+            scrollY: 0
+          });
+
+          if (hasHwStrokes && wrapRect && hwCanvas.width > 0 && hwCanvas.height > 0) {
+            const sRect = sheet.getBoundingClientRect();
+            const relX = sRect.left - wrapRect.left;
+            const relY = sRect.top - wrapRect.top;
+            const scaleX = hwCanvas.width / Math.max(1, wrapRect.width);
+            const scaleY = hwCanvas.height / Math.max(1, wrapRect.height);
+            const ctx = cv.getContext('2d');
+            ctx.drawImage(
+              hwCanvas,
+              relX * scaleX, relY * scaleY, sRect.width * scaleX, sRect.height * scaleY,
+              0, 0, cv.width, cv.height
+            );
+          }
+          canvases.push(cv);
+        }
+        return canvases;
+      } catch (err) {
+        console.warn('WYSIWYG capture fallback to canvas renderer:', err);
+        return renderScorePagesToCanvases(src);
+      } finally {
+        savedSvgs.forEach(({ svg, w, h }) => {
+          if (w === null) svg.removeAttribute('width'); else svg.setAttribute('width', w);
+          if (h === null) svg.removeAttribute('height'); else svg.setAttribute('height', h);
+        });
+        savedInputs.forEach(({ inp, vis }) => { inp.style.visibility = vis; });
+        document.body.classList.remove('exporting-score');
+        if (zoomWrap) {
+          zoomWrap.style.transform = prevTransform;
+          zoomWrap.style.transition = prevTransition;
+        }
+        requestAnimationFrame(() => drawJianpuRowArcs());
+      }
+    }
+
+    async function buildMultiPagePdfBlob(canvases) {
+      const enc = new TextEncoder();
+      const chunks = [];
+      let offset = 0;
+      const pushBytes = (u8) => { chunks.push(u8); offset += u8.length; };
+      const pushStr = (s) => pushBytes(enc.encode(s));
+
+      pushBytes(new Uint8Array([0x25,0x50,0x44,0x46,0x2D,0x31,0x2E,0x34,0x0A,0x25,0xE2,0xE3,0xCF,0xD3,0x0A]));
+
+      const offsets = [0];
+      const startObj = (id) => { offsets[id] = offset; pushStr(`${id} 0 obj\n`); };
+      const endObj = () => pushStr(`endobj\n`);
+
+      const pageW = 595.28, pageH = 841.89;
+      const n = canvases.length;
+      const pageIds = [];
+      for (let i = 0; i < n; i++) pageIds.push(3 + i * 3);
+
+      startObj(1);
+      pushStr(`<< /Type /Catalog /Pages 2 0 R >>\n`);
+      endObj();
+
+      startObj(2);
+      pushStr(`<< /Type /Pages /Kids [${pageIds.map(id => `${id} 0 R`).join(' ')}] /Count ${n} >>\n`);
+      endObj();
+
+      for (let i = 0; i < n; i++) {
+        const cv = canvases[i];
+        const jpgBlob = await canvasToBlobAsync(cv, 'image/jpeg');
+        const jpgBytes = new Uint8Array(await jpgBlob.arrayBuffer());
+        const pageId = 3 + i * 3;
+        const imgId = pageId + 1;
+        const contentId = pageId + 2;
+
+        const ratio = Math.min(pageW / cv.width, pageH / cv.height);
+        const drawW = (cv.width * ratio).toFixed(2);
+        const drawH = (cv.height * ratio).toFixed(2);
+        const dx = ((pageW - cv.width * ratio) / 2).toFixed(2);
+        const dy = ((pageH - cv.height * ratio) / 2).toFixed(2);
+        const contentStream = `q\n${drawW} 0 0 ${drawH} ${dx} ${dy} cm\n/Im0 Do\nQ\n`;
+        const contentBytes = enc.encode(contentStream);
+
+        startObj(pageId);
+        pushStr(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageW} ${pageH}] /Resources << /XObject << /Im0 ${imgId} 0 R >> >> /Contents ${contentId} 0 R >>\n`);
+        endObj();
+
+        startObj(imgId);
+        pushStr(`<< /Type /XObject /Subtype /Image /Width ${cv.width} /Height ${cv.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpgBytes.length} >>\nstream\n`);
+        pushBytes(jpgBytes);
+        pushStr(`\nendstream\n`);
+        endObj();
+
+        startObj(contentId);
+        pushStr(`<< /Length ${contentBytes.length} >>\nstream\n`);
+        pushBytes(contentBytes);
+        pushStr(`endstream\n`);
+        endObj();
+      }
+
+      const xrefOffset = offset;
+      const totalObjs = 3 + n * 3;
+      pushStr(`xref\n0 ${totalObjs}\n0000000000 65535 f \n`);
+      for (let id = 1; id < totalObjs; id++) {
+        pushStr(String(offsets[id] || 0).padStart(10, '0') + ' 00000 n \n');
+      }
+      pushStr(`trailer\n<< /Size ${totalObjs} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`);
+      return new Blob(chunks, { type: 'application/pdf' });
+    }
+
+    async function exportScorePDF() {
+      try {
+        const src = getExportSourceData();
+        const base = (src.title || 'guitar_score').replace(/[\\/:*?"<>|]/g, '_');
+        document.getElementById('exportModal').classList.add('hidden');
+        showToast('正在產生高解析度 A4 PDF…');
+        const canvases = await captureWysiwygPageCanvases(src);
+        if (!canvases.length) { showToast('目前沒有可匯出的樂譜頁面'); return; }
+        const pdfBlob = await buildMultiPagePdfBlob(canvases);
+        const pdfFile = new File([pdfBlob], `${base}.pdf`, { type: 'application/pdf' });
+        await shareOrSaveFiles([pdfFile], `${base}.pdf`, `${base}.pdf`);
+      } catch (err) {
+        console.error('PDF export error:', err);
+        showToast('匯出 PDF 發生錯誤：' + (err?.message || '請重試'));
+      }
+    }
+
     async function exportScoreImage(format) {
       try {
         const src = getExportSourceData();
         const mime = format === 'jpg' ? 'image/jpeg' : 'image/png';
         const ext = format === 'jpg' ? 'jpg' : 'png';
         const base = (src.title || 'guitar_score').replace(/[\\/:*?"<>|]/g, '_');
-        const canvases = renderScorePagesToCanvases(src);
-        if (!canvases.length) { showToast('目前沒有可匯出的樂譜頁面'); return; }
         document.getElementById('exportModal').classList.add('hidden');
+        showToast(`正在產生 ${ext.toUpperCase()} 圖片…`);
+        const canvases = await captureWysiwygPageCanvases(src);
+        if (!canvases.length) { showToast('目前沒有可匯出的樂譜頁面'); return; }
 
         if (state.exportImgMode === 'merged' && canvases.length > 1) {
           const merged = document.createElement('canvas');
@@ -5756,40 +6008,19 @@
           mctx.fillStyle = '#ffffff'; mctx.fillRect(0, 0, merged.width, merged.height);
           let oy = 0;
           canvases.forEach(cv => { mctx.drawImage(cv, 0, oy); oy += cv.height; });
-          downloadCanvasImage(merged, `${base}_merged.${ext}`, mime);
-          showToast(`已匯出合併長圖 (${ext.toUpperCase()})`);
+          const blob = await canvasToBlobAsync(merged, mime);
+          const file = new File([blob], `${base}_merged.${ext}`, { type: mime });
+          await shareOrSaveFiles([file], `${base} (合併長圖)`, `${base}_merged.${ext}`);
           return;
         }
 
-        if (canvases.length === 1) {
-          downloadCanvasImage(canvases[0], `${base}.${ext}`, mime);
-          showToast(`已匯出 ${ext.toUpperCase()} 圖片`);
-          return;
-        }
-
-        // Multi-page: save ALL A4 pages in ONE single action!
         const blobs = await Promise.all(canvases.map(cv => canvasToBlobAsync(cv, mime)));
-        const files = blobs.map((b, idx) => new File([b], `${base}_p${idx + 1}.${ext}`, { type: mime }));
-
-        // 1) Prefer iPadOS / iOS native Share Sheet ("儲存 X 張影像" saves all pages to Photos in 1 tap!)
-        if (navigator.canShare && navigator.canShare({ files })) {
-          try {
-            await navigator.share({ files, title: `${base} (${files.length} 頁 A4)` });
-            showToast(`已一次分享／儲存全部 ${files.length} 頁 A4 圖片`);
-            return;
-          } catch (shareErr) {
-            if (shareErr && shareErr.name === 'AbortError') return;
-          }
-        }
-
-        // 2) Universal 1-click fallback: pack all A4 pages into a single ZIP file
-        const entries = await Promise.all(blobs.map(async (b, idx) => ({
-          name: `${base}_p${idx + 1}.${ext}`,
-          data: new Uint8Array(await b.arrayBuffer())
-        })));
-        const zipBlob = buildZipBlob(entries);
-        downloadBlob(zipBlob, `${base}_A4_${entries.length}頁.zip`);
-        showToast(`已將全部 ${entries.length} 頁 A4 圖片打包為單一 ZIP 下載`);
+        const files = blobs.map((b, idx) => new File([b], canvases.length === 1 ? `${base}.${ext}` : `${base}_p${idx + 1}.${ext}`, { type: mime }));
+        await shareOrSaveFiles(
+          files,
+          canvases.length === 1 ? `${base}.${ext}` : `${base} (${files.length} 頁 A4)`,
+          `${base}_A4_${files.length}頁.zip`
+        );
       } catch (err) {
         console.error('Export error:', err);
         showToast('匯出圖片發生錯誤：' + (err?.message || '請重試'));
@@ -5841,9 +6072,9 @@
       xml += `  </part>
 </score-partwise>`;
       const base = (src.title || 'guitar_score').replace(/[\\/:*?"<>|]/g, '_');
-      downloadBlob(new Blob([xml], { type: 'application/vnd.recordare.musicxml+xml' }), `${base}.xml`);
       document.getElementById('exportModal').classList.add('hidden');
-      showToast('已匯出 MusicXML (.xml)');
+      const xmlFile = new File([xml], `${base}.xml`, { type: 'application/xml' });
+      shareOrSaveFiles([xmlFile], `${base}.xml`, `${base}.xml`);
     }
 
     function exportScoreMIDI() {
@@ -5886,17 +6117,17 @@
         0x4D,0x54,0x72,0x6B, ...u32(trk.length), ...trk
       ]);
       const base = (src.title || 'guitar_score').replace(/[\\/:*?"<>|]/g, '_');
-      downloadBlob(new Blob([bytes], { type: 'audio/midi' }), `${base}.mid`);
       document.getElementById('exportModal').classList.add('hidden');
-      showToast('已匯出 MIDI (.mid)');
+      const midFile = new File([bytes], `${base}.mid`, { type: 'audio/midi' });
+      shareOrSaveFiles([midFile], `${base}.mid`, `${base}.mid`);
     }
 
     function exportScoreJSON() {
       const src = getExportSourceData();
       const base = (src.title || 'guitar_score').replace(/[\\/:*?"<>|]/g, '_');
-      downloadBlob(new Blob([JSON.stringify(src, null, 2)], { type: 'application/json' }), `${base}.json`);
       document.getElementById('exportModal').classList.add('hidden');
-      showToast('已匯出備份檔 (.json)');
+      const jsonFile = new File([JSON.stringify(src, null, 2)], `${base}.json`, { type: 'application/json' });
+      shareOrSaveFiles([jsonFile], `${base}.json`, `${base}.json`);
     }
 
     // --- Projects Library Page ---
@@ -6057,7 +6288,31 @@
       document.getElementById('cancelExportModalBtn').addEventListener('click', () => document.getElementById('exportModal').classList.add('hidden'));
       document.getElementById('exportModeMergedBtn').addEventListener('click', () => { state.exportImgMode = 'merged'; syncExportImgModeUI(); });
       document.getElementById('exportModePagedBtn').addEventListener('click', () => { state.exportImgMode = 'paged'; syncExportImgModeUI(); });
-      document.getElementById('expPdfBtn').addEventListener('click', () => { document.getElementById('exportModal').classList.add('hidden'); setTimeout(() => window.print(), 120); });
+      document.getElementById('expPdfBtn').addEventListener('click', () => exportScorePDF());
+      document.getElementById('shareReadyTriggerBtn').addEventListener('click', async () => {
+        if (!pendingSharePayload) return;
+        const { files, shareTitle, fallbackZipName } = pendingSharePayload;
+        document.getElementById('shareReadyModal').classList.add('hidden');
+        try {
+          if (navigator.canShare && navigator.canShare({ files })) {
+            await navigator.share({ files, title: shareTitle });
+            showToast(`已完成儲存／分享：${shareTitle}`);
+          } else {
+            await downloadFilesFallback(files, fallbackZipName);
+          }
+        } catch (err) {
+          if (err && err.name !== 'AbortError') await downloadFilesFallback(files, fallbackZipName);
+        }
+      });
+      document.getElementById('shareReadyDownloadBtn').addEventListener('click', async () => {
+        if (!pendingSharePayload) return;
+        const { files, fallbackZipName } = pendingSharePayload;
+        document.getElementById('shareReadyModal').classList.add('hidden');
+        await downloadFilesFallback(files, fallbackZipName);
+      });
+      document.getElementById('shareReadyCancelBtn').addEventListener('click', () => {
+        document.getElementById('shareReadyModal').classList.add('hidden');
+      });
       document.getElementById('expPngBtn').addEventListener('click', () => exportScoreImage('png'));
       document.getElementById('expJpgBtn').addEventListener('click', () => exportScoreImage('jpg'));
       document.getElementById('expXmlBtn').addEventListener('click', () => exportScoreMusicXML());
