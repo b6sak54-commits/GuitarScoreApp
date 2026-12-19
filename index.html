@@ -95,7 +95,7 @@
     }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-    .safe-top-bar { padding-top: max(calc(env(safe-area-inset-top, 0px) + 20px), 42px) !important; }
+    .safe-top-bar { padding-top: max(calc(env(safe-area-inset-top, 0px) + 34px), 56px) !important; }
     body.exporting-score .no-print { display: none !important; }
     body.exporting-score .paper-sheet { box-shadow: none !important; border-radius: 0 !important; }
     body.exporting-score .selected-chord,
@@ -178,29 +178,29 @@
   <!-- TOP NAVIGATION & TRANSPORT BAR -->
   <header class="no-print safe-top-bar bg-slate-900 border-b border-slate-700/80 px-3 pb-2 flex items-center justify-between gap-2 shrink-0 z-20">
     <div class="flex items-center gap-2 min-w-0">
-      <button id="openLibraryBtn" class="seg-btn flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-amber-300 text-xs font-bold shrink-0 whitespace-nowrap" title="返回專案列表">
-        <i data-lucide="folder-open" class="w-3.5 h-3.5"></i><span>樂譜庫</span>
+      <button id="openLibraryBtn" class="seg-btn flex items-center gap-1.5 px-2.5 py-[7px] rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-amber-300 text-[13px] font-bold shrink-0 whitespace-nowrap" title="返回專案列表">
+        <i data-lucide="folder-open" class="w-[15px] h-[15px]"></i><span>樂譜庫</span>
       </button>
-      <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-amber-400 to-orange-600 hidden md:flex items-center justify-center shrink-0 shadow">
-        <i data-lucide="guitar" class="w-4 h-4 text-slate-950"></i>
+      <div class="w-[34px] h-[34px] rounded-lg bg-gradient-to-br from-amber-400 to-orange-600 hidden md:flex items-center justify-center shrink-0 shadow">
+        <i data-lucide="guitar" class="w-[18px] h-[18px] text-slate-950"></i>
       </div>
       <div class="hidden sm:flex flex-col leading-tight min-w-0">
-        <span class="text-xs font-bold tracking-wide text-amber-400 truncate">Guitar Pro iPad</span>
-        <span id="headerSongSubtitle" class="text-[11px] text-slate-400 truncate">晴天練習曲</span>
+        <span class="text-[12.5px] font-bold tracking-wide text-amber-400 truncate">Guitar Pro iPad</span>
+        <span id="headerSongSubtitle" class="text-[11.5px] text-slate-400 truncate">晴天練習曲</span>
       </div>
-      <div class="flex items-center gap-1.5 ml-1 bg-slate-800/90 border border-slate-700 rounded-lg px-2 py-1 shrink-0 whitespace-nowrap">
-        <label class="text-[11px] text-slate-400 hidden md:inline">Key:</label>
-        <select id="origKeySelect" class="hidden md:inline bg-transparent text-slate-200 font-bold text-xs focus:outline-none cursor-pointer" title="歌曲原調 (Key)">
+      <div class="flex items-center gap-1.5 ml-1 bg-slate-800/90 border border-slate-700 rounded-lg px-2.5 py-1.5 shrink-0 whitespace-nowrap">
+        <label class="text-[11.5px] text-slate-400 hidden md:inline">Key:</label>
+        <select id="origKeySelect" class="hidden md:inline bg-transparent text-slate-200 font-bold text-[13px] focus:outline-none cursor-pointer" title="歌曲原調 (Key)">
           <option value="C" class="bg-slate-900">C</option><option value="C#" class="bg-slate-900">C#</option><option value="Db" class="bg-slate-900">Db</option><option value="D" class="bg-slate-900">D</option><option value="D#" class="bg-slate-900">D#</option><option value="Eb" class="bg-slate-900">Eb</option><option value="E" class="bg-slate-900">E</option><option value="F" class="bg-slate-900">F</option><option value="F#" class="bg-slate-900">F#</option><option value="Gb" class="bg-slate-900">Gb</option><option value="G" class="bg-slate-900">G</option><option value="G#" class="bg-slate-900">G#</option><option value="Ab" class="bg-slate-900">Ab</option><option value="A" class="bg-slate-900">A</option><option value="A#" class="bg-slate-900">A#</option><option value="Bb" class="bg-slate-900">Bb</option><option value="B" class="bg-slate-900">B</option>
         </select>
         <span class="text-slate-600 hidden md:inline">|</span>
-        <label class="text-[11px] text-amber-400 font-bold">Play:</label>
-        <select id="keySelect" class="bg-transparent text-amber-300 font-black text-xs focus:outline-none cursor-pointer" title="目前演奏的 Key（自動移調與連動 Capo）">
+        <label class="text-[11.5px] text-amber-400 font-bold">Play:</label>
+        <select id="keySelect" class="bg-transparent text-amber-300 font-black text-[13px] focus:outline-none cursor-pointer" title="目前演奏的 Key（自動移調與連動 Capo）">
           <option value="C" class="bg-slate-900">C</option><option value="C#" class="bg-slate-900">C#</option><option value="Db" class="bg-slate-900">Db</option><option value="D" class="bg-slate-900">D</option><option value="D#" class="bg-slate-900">D#</option><option value="Eb" class="bg-slate-900">Eb</option><option value="E" class="bg-slate-900">E</option><option value="F" class="bg-slate-900">F</option><option value="F#" class="bg-slate-900">F#</option><option value="Gb" class="bg-slate-900">Gb</option><option value="G" class="bg-slate-900">G</option><option value="G#" class="bg-slate-900">G#</option><option value="Ab" class="bg-slate-900">Ab</option><option value="A" class="bg-slate-900">A</option><option value="A#" class="bg-slate-900">A#</option><option value="Bb" class="bg-slate-900">Bb</option><option value="B" class="bg-slate-900">B</option>
         </select>
         <span class="text-slate-600">|</span>
-        <label class="text-[11px] text-slate-400">Capo</label>
-        <select id="capoSelect" class="bg-transparent text-emerald-300 font-bold text-xs focus:outline-none cursor-pointer" title="移調夾格數">
+        <label class="text-[11.5px] text-slate-400">Capo</label>
+        <select id="capoSelect" class="bg-transparent text-emerald-300 font-bold text-[13px] focus:outline-none cursor-pointer" title="移調夾格數">
           <option value="0" class="bg-slate-900">0</option><option value="1" class="bg-slate-900">1</option>
           <option value="2" class="bg-slate-900">2</option><option value="3" class="bg-slate-900">3</option>
           <option value="4" class="bg-slate-900">4</option><option value="5" class="bg-slate-900">5</option>
@@ -209,21 +209,18 @@
           <option value="10" class="bg-slate-900">10</option><option value="11" class="bg-slate-900">11</option>
         </select>
         <span class="text-slate-600 hidden sm:inline">|</span>
-        <label class="text-[11px] text-slate-400 hidden sm:inline">BPM</label>
-        <input id="bpmInput" type="number" min="40" max="220" value="68" class="hidden sm:inline w-11 bg-slate-900/70 text-sky-300 font-bold text-xs text-center rounded px-1 py-0.5 border border-slate-700 focus:outline-none focus:border-sky-400" />
+        <label class="text-[11.5px] text-slate-400 hidden sm:inline">BPM</label>
+        <input id="bpmInput" type="number" min="40" max="220" value="68" class="hidden sm:inline w-11 bg-slate-900/70 text-sky-300 font-bold text-[13px] text-center rounded px-1 py-0.5 border border-slate-700 focus:outline-none focus:border-sky-400" />
       </div>
     </div>
 
     <div class="flex items-center gap-1.5">
-      <button id="pasteClipboardHeaderBtn" class="hidden seg-btn items-center gap-1 px-2.5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold whitespace-nowrap shadow" title="將剪貼簿內容貼上至目前位置">
-        <i data-lucide="clipboard-paste" class="w-3.5 h-3.5"></i><span>貼上</span>
-      </button>
-      <button id="handwritingModeBtn" class="seg-btn flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-sky-300 text-xs font-bold whitespace-nowrap" title="開啟後可直接用 Apple Pencil 在譜面上書寫">
-        <i data-lucide="pen-tool" class="w-3.5 h-3.5"></i><span>手寫模式</span>
+      <button id="pasteClipboardHeaderBtn" class="hidden seg-btn items-center gap-1.5 px-2.5 py-[7px] rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-[13px] font-bold whitespace-nowrap shadow" title="將剪貼簿內容貼上至目前位置">
+        <i data-lucide="clipboard-paste" class="w-[15px] h-[15px]"></i><span>貼上</span>
       </button>
       <div class="relative">
-        <button id="tracksMenuBtn" class="seg-btn flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-amber-300 text-xs font-semibold whitespace-nowrap">
-          <i data-lucide="layers" class="w-3.5 h-3.5"></i><span>譜表顯示</span>
+        <button id="tracksMenuBtn" class="seg-btn flex items-center gap-1.5 px-2.5 py-[7px] rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-amber-300 text-[13px] font-semibold whitespace-nowrap">
+          <i data-lucide="layers" class="w-[15px] h-[15px]"></i><span>譜表顯示</span>
         </button>
         <div id="tracksMenuPanel" class="hidden absolute right-0 mt-2 w-64 bg-slate-800 border border-slate-600 rounded-xl shadow-2xl p-3 z-50">
           <div class="text-xs font-bold text-slate-200 mb-2 flex items-center justify-between">
@@ -278,57 +275,57 @@
     </div>
 
     <div class="flex items-center gap-1">
-      <button id="undoBtn" class="seg-btn flex items-center gap-1 px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold disabled:opacity-40 whitespace-nowrap" title="上一步 (Undo)">
-        <i data-lucide="undo-2" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">上一步</span>
+      <button id="undoBtn" class="seg-btn flex items-center gap-1 px-2.5 py-[7px] rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-[13px] font-semibold disabled:opacity-40 whitespace-nowrap" title="上一步 (Undo)">
+        <i data-lucide="undo-2" class="w-[15px] h-[15px]"></i><span class="hidden sm:inline">上一步</span>
       </button>
-      <button id="redoBtn" class="seg-btn flex items-center gap-1 px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold disabled:opacity-40 whitespace-nowrap" title="下一步 (Redo)">
-        <i data-lucide="redo-2" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">下一步</span>
+      <button id="redoBtn" class="seg-btn flex items-center gap-1 px-2.5 py-[7px] rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-[13px] font-semibold disabled:opacity-40 whitespace-nowrap" title="下一步 (Redo)">
+        <i data-lucide="redo-2" class="w-[15px] h-[15px]"></i><span class="hidden sm:inline">下一步</span>
       </button>
-      <button id="exportJsonBtn" class="seg-btn flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-amber-500/90 hover:bg-amber-400 text-slate-950 font-bold text-xs whitespace-nowrap shadow" title="匯出樂譜檔案">
-        <i data-lucide="download" class="w-3.5 h-3.5"></i><span>匯出</span>
+      <button id="exportJsonBtn" class="seg-btn flex items-center gap-1.5 px-3 py-[7px] rounded-lg bg-amber-500/90 hover:bg-amber-400 text-slate-950 font-bold text-[13px] whitespace-nowrap shadow" title="匯出樂譜檔案">
+        <i data-lucide="download" class="w-[15px] h-[15px]"></i><span>匯出</span>
       </button>
-      <button id="printBtn" class="seg-btn p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200" title="列印 / 存成 PDF">
+      <button id="printBtn" class="seg-btn p-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200" title="列印 / 存成 PDF">
         <i data-lucide="printer" class="w-4 h-4"></i>
       </button>
     </div>
   </header>
 
   <!-- SECONDARY STUDIO RIBBON (小節 / 排版 / 標記 / 反覆 / 縮放) -->
-  <div class="no-print bg-slate-900/95 border-b border-slate-800 px-3 py-1.5 shrink-0 z-10">
+  <div class="no-print bg-slate-900/95 border-b border-slate-800 px-3 py-2 shrink-0 z-10">
     <div class="max-w-6xl mx-auto flex flex-col">
       <div class="flex items-center justify-between gap-2">
         <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-          <button data-ribbon="measure" class="ribbon-tab-btn seg-btn flex items-center gap-1 px-2.5 py-1 rounded-lg border text-xs font-bold bg-slate-800 border-slate-700 text-slate-300 hover:text-white"><i data-lucide="columns-3" class="w-3.5 h-3.5"></i><span>小節</span></button>
-          <button data-ribbon="layout" class="ribbon-tab-btn seg-btn flex items-center gap-1 px-2.5 py-1 rounded-lg border text-xs font-bold bg-slate-800 border-slate-700 text-slate-300 hover:text-white"><i data-lucide="layout-list" class="w-3.5 h-3.5"></i><span>排版</span></button>
-          <button data-ribbon="marker" class="ribbon-tab-btn seg-btn flex items-center gap-1 px-2.5 py-1 rounded-lg border text-xs font-bold bg-slate-800 border-slate-700 text-slate-300 hover:text-white"><i data-lucide="bookmark" class="w-3.5 h-3.5"></i><span>標記</span></button>
-          <button data-ribbon="repeat" class="ribbon-tab-btn seg-btn flex items-center gap-1 px-2.5 py-1 rounded-lg border text-xs font-bold bg-slate-800 border-slate-700 text-slate-300 hover:text-white"><i data-lucide="repeat" class="w-3.5 h-3.5"></i><span>反覆</span></button>
+          <button data-ribbon="measure" class="ribbon-tab-btn seg-btn flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-[13px] font-bold bg-slate-800 border-slate-700 text-slate-300 hover:text-white"><i data-lucide="columns-3" class="w-[15px] h-[15px]"></i><span>小節</span></button>
+          <button data-ribbon="layout" class="ribbon-tab-btn seg-btn flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-[13px] font-bold bg-slate-800 border-slate-700 text-slate-300 hover:text-white"><i data-lucide="layout-list" class="w-[15px] h-[15px]"></i><span>排版</span></button>
+          <button data-ribbon="marker" class="ribbon-tab-btn seg-btn flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-[13px] font-bold bg-slate-800 border-slate-700 text-slate-300 hover:text-white"><i data-lucide="bookmark" class="w-[15px] h-[15px]"></i><span>標記</span></button>
+          <button data-ribbon="repeat" class="ribbon-tab-btn seg-btn flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-[13px] font-bold bg-slate-800 border-slate-700 text-slate-300 hover:text-white"><i data-lucide="repeat" class="w-[15px] h-[15px]"></i><span>反覆</span></button>
         </div>
-        <div class="flex items-center bg-slate-800 border border-slate-700 rounded-lg px-1 py-0.5 shrink-0 text-xs">
-          <button id="zoomOutBtn" class="seg-btn px-1.5 py-0.5 text-slate-300 hover:text-white font-bold">-</button>
-          <span id="zoomValLabel" class="px-1.5 text-[11px] font-bold text-slate-200 min-w-[42px] text-center">100%</span>
-          <button id="zoomInBtn" class="seg-btn px-1.5 py-0.5 text-slate-300 hover:text-white font-bold">+</button>
+        <div class="flex items-center bg-slate-800 border border-slate-700 rounded-lg px-1.5 py-0.5 shrink-0 text-[13px]">
+          <button id="zoomOutBtn" class="seg-btn px-2 py-1 text-slate-300 hover:text-white font-bold">-</button>
+          <span id="zoomValLabel" class="px-1.5 text-xs font-bold text-slate-200 min-w-[45px] text-center">100%</span>
+          <button id="zoomInBtn" class="seg-btn px-2 py-1 text-slate-300 hover:text-white font-bold">+</button>
         </div>
       </div>
 
-      <div id="ribbonSubBar" class="hidden pt-1.5 mt-1.5 border-t border-slate-800/80 flex items-center justify-start flex-wrap gap-1.5">
+      <div id="ribbonSubBar" class="hidden pt-2 mt-2 border-t border-slate-800/80 flex items-center justify-start flex-wrap gap-1.5">
         <div id="ribbonMeasure" class="hidden flex items-center flex-wrap gap-1.5">
-          <button id="addMeasureBtn" class="seg-btn flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-900/60 hover:bg-emerald-600 border border-emerald-500/50 text-emerald-200 hover:text-white text-xs font-bold"><i data-lucide="plus" class="w-3.5 h-3.5"></i><span>插入小節</span></button>
-          <button id="delMeasureBtn" class="seg-btn flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-900/50 hover:bg-rose-600 border border-rose-500/50 text-rose-200 hover:text-white text-xs font-bold"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i><span>刪除小節</span></button>
+          <button id="addMeasureBtn" class="seg-btn flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-900/60 hover:bg-emerald-600 border border-emerald-500/50 text-emerald-200 hover:text-white text-[13px] font-bold"><i data-lucide="plus" class="w-[15px] h-[15px]"></i><span>插入小節</span></button>
+          <button id="delMeasureBtn" class="seg-btn flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-900/50 hover:bg-rose-600 border border-rose-500/50 text-rose-200 hover:text-white text-[13px] font-bold"><i data-lucide="trash-2" class="w-[15px] h-[15px]"></i><span>刪除小節</span></button>
           <span class="text-slate-700">|</span>
-          <button id="toggleRestMeasureBtn" class="seg-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-xs font-semibold">合併休止</button>
-          <button id="changeTimeSigBtn" class="seg-btn px-2.5 py-1 rounded-lg bg-amber-900/40 hover:bg-amber-600 border border-amber-500/50 text-amber-200 hover:text-white text-xs font-bold">4/4 換拍號</button>
+          <button id="toggleRestMeasureBtn" class="seg-btn px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-[13px] font-semibold">合併休止</button>
+          <button id="changeTimeSigBtn" class="seg-btn px-3 py-1.5 rounded-lg bg-amber-900/40 hover:bg-amber-600 border border-amber-500/50 text-amber-200 hover:text-white text-[13px] font-bold">4/4 換拍號</button>
         </div>
         <div id="ribbonLayout" class="hidden flex items-center flex-wrap gap-1.5">
-          <button id="moveRowUpBtn" class="seg-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-xs font-semibold">⌃ 移至上一行</button>
-          <button id="toggleLineBreakBtn" class="seg-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-amber-600 border border-amber-500/50 text-amber-300 hover:text-white text-xs font-bold">↵ 換行</button>
-          <button id="moveRowDownBtn" class="seg-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-xs font-semibold">⌄ 移至下一行</button>
+          <button id="moveRowUpBtn" class="seg-btn px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-[13px] font-semibold">⌃ 移至上一行</button>
+          <button id="toggleLineBreakBtn" class="seg-btn px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-amber-600 border border-amber-500/50 text-amber-300 hover:text-white text-[13px] font-bold">↵ 換行</button>
+          <button id="moveRowDownBtn" class="seg-btn px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-[13px] font-semibold">⌄ 移至下一行</button>
           <span class="text-slate-700">|</span>
-          <button id="movePageUpBtn" class="seg-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-sky-700 border border-sky-500/40 text-sky-300 hover:text-white text-xs font-semibold">⌃⌃ 移至上一頁</button>
-          <button id="movePageDownBtn" class="seg-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-sky-700 border border-sky-500/40 text-sky-300 hover:text-white text-xs font-semibold">⌄⌄ 移至下一頁</button>
+          <button id="movePageUpBtn" class="seg-btn px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-sky-700 border border-sky-500/40 text-sky-300 hover:text-white text-[13px] font-semibold">⌃⌃ 移至上一頁</button>
+          <button id="movePageDownBtn" class="seg-btn px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-sky-700 border border-sky-500/40 text-sky-300 hover:text-white text-[13px] font-semibold">⌄⌄ 移至下一頁</button>
         </div>
         <div id="ribbonMarker" class="hidden flex items-center flex-wrap gap-1.5">
-          <button id="openSectionModalBtn" class="seg-btn flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-900/50 hover:bg-indigo-600 border border-indigo-500/50 text-indigo-200 hover:text-white text-xs font-bold"><i data-lucide="square-code" class="w-3.5 h-3.5"></i><span>段落標記</span></button>
-          <button id="openTextNoteModalBtn" class="seg-btn flex items-center gap-1 px-2.5 py-1 rounded-lg bg-purple-900/50 hover:bg-purple-600 border border-purple-500/50 text-purple-200 hover:text-white text-xs font-bold"><i data-lucide="type" class="w-3.5 h-3.5"></i><span>新增文字</span></button>
+          <button id="openSectionModalBtn" class="seg-btn flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-900/50 hover:bg-indigo-600 border border-indigo-500/50 text-indigo-200 hover:text-white text-[13px] font-bold"><i data-lucide="square-code" class="w-[15px] h-[15px]"></i><span>段落標記</span></button>
+          <button id="openTextNoteModalBtn" class="seg-btn flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-purple-900/50 hover:bg-purple-600 border border-purple-500/50 text-purple-200 hover:text-white text-[13px] font-bold"><i data-lucide="type" class="w-[15px] h-[15px]"></i><span>新增文字</span></button>
         </div>
         <div id="ribbonRepeat" class="hidden flex items-center flex-wrap gap-1">
           <button data-rep="start" class="rep-btn seg-btn px-2 py-1 rounded-lg bg-slate-800 hover:bg-sky-600 border border-slate-600 text-slate-100 text-xs font-black" title="反覆開始">||:</button>
@@ -345,24 +342,6 @@
           <button data-nav="toCoda" class="nav-btn seg-btn px-2 py-1 rounded-lg bg-slate-800 hover:bg-indigo-600 border border-slate-600 text-slate-100 flex items-center gap-0.5 text-xs font-bold" title="To Coda"><span>→</span><svg width="14" height="14" viewBox="0 0 20 20" fill="none"><ellipse cx="10" cy="10" rx="5.2" ry="6.2" stroke="currentColor" stroke-width="1.8"/><line x1="10" y1="1.2" x2="10" y2="18.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><line x1="2" y1="10" x2="18" y2="10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
           <button id="clearRepeatBtn" class="seg-btn p-1.5 rounded-lg bg-rose-900/50 hover:bg-rose-600 border border-rose-500/40 text-rose-200 hover:text-white" title="清除反覆記號"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
         </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- FLOATING HANDWRITING MODE BAR -->
-  <div id="hwFloatingBar" class="no-print hidden bg-sky-950/95 border-b border-sky-500/60 px-3 py-1.5 shrink-0 z-20">
-    <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs">
-      <div class="flex items-center gap-2">
-        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-sky-500 text-slate-950 font-extrabold text-[11px]"><i data-lucide="pen-tool" class="w-3 h-3"></i>手寫模式開啟中</span>
-        <span id="hwStatusHint" class="text-sky-200 font-medium">直接在譜上寫：和弦 / 品格 / 簡譜 · 數字下畫1線=八分、2線=十六分、右點=附點、上弧=圓滑線</span>
-      </div>
-      <div class="flex items-center flex-wrap gap-2">
-        <div id="hwQuickCandidates" class="flex items-center gap-1"></div>
-        <label class="flex items-center gap-1 text-[11px] text-sky-200 cursor-pointer bg-slate-900/70 px-2 py-1 rounded-lg border border-sky-700/60">
-          <input id="pencilOnlyToggle" type="checkbox" class="accent-sky-400 w-3.5 h-3.5 cursor-pointer" /><span>僅限 Apple Pencil</span>
-        </label>
-        <button id="hwClearInkBtn" class="seg-btn px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-[11px] font-semibold">清除筆跡</button>
-        <button id="hwExitModeBtn" class="seg-btn px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-bold">結束手寫</button>
       </div>
     </div>
   </div>
@@ -3488,17 +3467,9 @@
       hwState.strokes.forEach(draw); if (hwState.currentStroke) draw(hwState.currentStroke);
     }
     function clearScoreInk() { hwState.strokes = []; hwState.currentStroke = null; hwState.isDrawing = false; hwState.activePointerId = null; clearTimeout(hwState.autoTimer); redrawScoreInk(); }
-    function setHandwritingMode(on) {
-      state.handwritingMode = on;
-      const btn = document.getElementById('handwritingModeBtn'), bar = document.getElementById('hwFloatingBar');
-      if (on) {
-        btn.className = 'seg-btn flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-sky-500 hover:bg-sky-400 border border-sky-300 text-slate-950 text-xs font-extrabold shadow';
-        bar.classList.remove('hidden'); scoreOverlay.classList.remove('hidden'); requestAnimationFrame(() => resizeScoreOverlay(true));
-        showToast('手寫模式已開啟，可直接在譜面各軌連續書寫');
-      } else {
-        btn.className = 'seg-btn flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-sky-300 text-xs font-bold whitespace-nowrap';
-        bar.classList.add('hidden'); scoreOverlay.classList.add('hidden'); clearScoreInk();
-      }
+    function setHandwritingMode() {
+      state.handwritingMode = false;
+      if (scoreOverlay) scoreOverlay.classList.add('hidden');
     }
     function getStrokesBounds(strokes) {
       let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
@@ -3593,11 +3564,7 @@
       if (candidates.length) { applyDirectHwCandidate(target, candidates[0]); renderQuickHwCandidates(target, candidates); }
       else showToast('無法辨識筆跡，請再寫清楚一點');
     }
-    function renderQuickHwCandidates(target, cands) {
-      const el = document.getElementById('hwQuickCandidates'); if (!el || !cands.length) return;
-      el.innerHTML = `<span class="text-[11px] text-sky-300">候選：</span>` + cands.slice(0,4).map((c,i) => `<button data-qhw="${i}" class="seg-btn px-2 py-0.5 rounded bg-slate-900 hover:bg-amber-500 hover:text-slate-950 border border-sky-500/50 text-amber-300 text-[11px] font-extrabold">${c.label}</button>`).join('');
-      el.querySelectorAll('[data-qhw]').forEach(btn => btn.addEventListener('click', () => applyDirectHwCandidate(target, cands[Number(btn.dataset.qhw)])));
-    }
+    function renderQuickHwCandidates() {}
     function getOverlayXY(e) {
       const rect = scoreOverlay.getBoundingClientRect(), wrap = document.getElementById('zoomWrapper');
       return [(e.clientX - rect.left) * ((wrap.offsetWidth || 1) / (rect.width || 1)), (e.clientY - rect.top) * ((wrap.offsetHeight || 1) / (rect.height || 1))];
@@ -3693,7 +3660,7 @@
         ['measure','layout','marker','repeat'].forEach(k => document.getElementById('ribbon' + k[0].toUpperCase() + k.slice(1)).classList.toggle('hidden', k !== next));
         document.querySelectorAll('.ribbon-tab-btn').forEach(b => {
           const a = b.dataset.ribbon === next;
-          b.className = a ? 'ribbon-tab-btn seg-btn flex items-center gap-1 px-2.5 py-1 rounded-lg border text-xs font-bold bg-amber-500/20 border-amber-400/70 text-amber-300' : 'ribbon-tab-btn seg-btn flex items-center gap-1 px-2.5 py-1 rounded-lg border text-xs font-bold bg-slate-800 border-slate-700 text-slate-300 hover:text-white';
+          b.className = a ? 'ribbon-tab-btn seg-btn flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-[13px] font-bold bg-amber-500/20 border-amber-400/70 text-amber-300' : 'ribbon-tab-btn seg-btn flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-[13px] font-bold bg-slate-800 border-slate-700 text-slate-300 hover:text-white';
         });
       };
       document.querySelectorAll('.ribbon-tab-btn').forEach(b => b.addEventListener('click', () => setRibbon(b.dataset.ribbon)));
@@ -3846,10 +3813,6 @@
       });
       document.getElementById('bpmInput').addEventListener('change', (e) => { state.bpm = Math.max(40, Math.min(220, Number(e.target.value) || 68)); e.target.value = state.bpm; saveState(); renderScore(); });
       // 頂部播放鍵與節拍器已移除
-      document.getElementById('handwritingModeBtn').addEventListener('click', () => setHandwritingMode(!state.handwritingMode));
-      document.getElementById('hwExitModeBtn').addEventListener('click', () => setHandwritingMode(false));
-      document.getElementById('hwClearInkBtn').addEventListener('click', clearScoreInk);
-      document.getElementById('pencilOnlyToggle').addEventListener('change', (e) => { state.pencilOnly = e.target.checked; });
 
       // Tracks menu
       const menuPanel = document.getElementById('tracksMenuPanel');
