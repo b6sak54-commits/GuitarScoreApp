@@ -5708,7 +5708,7 @@
 
           // LAYER 4: Lyrics — Line 1 (+ Line 2 when any measure in row has 2nd-verse lyrics, exact 1:1 with Live Editor)
           if (showLyrics) {
-            const hasLine2InRow = rowItems.some(({ m }) => measureHasLyricLine(m, 1));
+            const hasLine2InRow = rowHasLyricLine2(row);
             const maxLines = hasLine2InRow ? 2 : 1;
             for (let lineIdx = 0; lineIdx < maxLines; lineIdx++) {
               const lk = getLyricKeys(lineIdx);
@@ -5727,7 +5727,7 @@
                   const layout = getExportJpLayout(m.jianpuBeats || [], Math.max(40, mW - lyrPadL - lyrPadR)).map(it => ({ ...it, cx: it.cx + lyrPadL }));
                   (m.jianpuBeats || []).forEach((jb, bi) => {
                     const lb = m[lk.beats]?.[bi];
-                    if (lb?.lyric && !isJianpuLyricSkipped(m, bi, mIdx)) {
+                    if (lb?.lyric && !isJianpuLyricSkipped(m, bi, mIdx, src.measures)) {
                       ctx.textAlign = 'center';
                       ctx.fillText(lb.lyric, mx + layout[bi].cx, lyrY);
                     }
