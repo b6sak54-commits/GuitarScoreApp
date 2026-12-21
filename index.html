@@ -2014,15 +2014,25 @@
       return svg + `</svg>`;
     }
 
-    function renderJianpuBeamSVG(jpBeats, measure = null, padLeftPx = 4, padRightPx = 4) {
+    function renderJianpuBeamSVG(jpBeats, measure = null, padLeftPx = 4, padRightPx = 4, exactXs = null, exactW = null, mIdx = -1) {
       if (!jpBeats.length) return '';
-      const W = 200, H = 8;
+      const W = (exactW && exactW > 10) ? exactW : 200, H = 8;
       const layout = getProportionalLayout(jpBeats, W);
-      const xOf = (i) => layout[i].cx, padOf = (i) => Math.min(5.8, layout[i].width * 0.36);
+      const xOf = (i) => (exactXs && typeof exactXs[i] === 'number') ? exactXs[i] : layout[i].cx;
+      const padOf = (i) => {
+        if (exactXs && exactXs.length > 1) {
+          const prevDist = i > 0 ? Math.abs(exactXs[i] - exactXs[i - 1]) : Infinity;
+          const nextDist = i < exactXs.length - 1 ? Math.abs(exactXs[i + 1] - exactXs[i]) : Infinity;
+          const minStep = Math.min(prevDist, nextDist);
+          return Math.min(6.2, Math.max(3.6, minStep * 0.42));
+        }
+        return Math.min(5.8, layout[i].width * 0.36);
+      };
       const groups = getBeatGroupsFromTrack(jpBeats, measure);
       if (!groups.length) return '';
       const totalPadPx = padLeftPx + padRightPx;
-      let svg = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" class="pointer-events-none absolute bottom-0.5 h-[8px] block" style="left: ${padLeftPx}px; width: calc(100% - ${totalPadPx}px);">`;
+      const mAttr = mIdx >= 0 ? ` data-jp-beam-m="${mIdx}" data-jp-pad-l="${padLeftPx}" data-jp-pad-r="${padRightPx}"` : '';
+      let svg = `<svg${mAttr} viewBox="0 0 ${W} ${H}" preserveAspectRatio="${exactXs ? 'xMinYMin meet' : 'none'}" class="pointer-events-none absolute bottom-0.5 h-[8px] block" style="left: ${padLeftPx}px; width: calc(100% - ${totalPadPx}px);">`;
       let topBrackets = '';
       groups.forEach(g => {
         const gx1 = xOf(g[0].idx) - padOf(g[0].idx);
@@ -2178,8 +2188,35 @@
       });
     }
 
+    function syncJianpuBeamsToNotes() {
+      const svgs = document.querySelectorAll('svg[data-jp-beam-m]');
+      if (!svgs.length) return;
+      svgs.forEach(svgEl => {
+        const mIdx = Number(svgEl.dataset.jpBeamM);
+        const padL = Number(svgEl.dataset.jpPadL || 4);
+        const padR = Number(svgEl.dataset.jpPadR || 4);
+        const measure = state.measures[mIdx];
+        if (!measure || !measure.jianpuBeats || !measure.jianpuBeats.length) return;
+        const svgRect = svgEl.getBoundingClientRect();
+        if (!svgRect.width || svgRect.width < 10) return;
+        const unscaledW = svgEl.clientWidth || svgRect.width;
+        const scaleX = unscaledW ? (svgRect.width / unscaledW) : 1;
+        const exactXs = measure.jianpuBeats.map((_, jIdx) => {
+          const digit = document.querySelector(`[data-jp-digit-m="${mIdx}"][data-jp-digit-i="${jIdx}"]`);
+          if (!digit) return null;
+          const dr = digit.getBoundingClientRect();
+          return ((dr.left + dr.width / 2) - svgRect.left) / scaleX;
+        });
+        if (exactXs.some(x => x === null || !Number.isFinite(x))) return;
+        const tmp = document.createElement('div');
+        tmp.innerHTML = renderJianpuBeamSVG(measure.jianpuBeats, measure, padL, padR, exactXs, unscaledW, mIdx);
+        if (tmp.firstElementChild) svgEl.replaceWith(tmp.firstElementChild);
+      });
+    }
+
     function drawJianpuRowArcs() {
       syncTabBeamsToNotes();
+      syncJianpuBeamsToNotes();
       const scale = document.body.classList.contains('exporting-score') ? 1 : ((state.zoom || 100) / 100 || 1);
       const JP_PAD_TOP = 26;
       const TAB_PAD_TOP = 18;
@@ -2339,7 +2376,7 @@
 
       pages.forEach((page, pIdx) => {
         const isFirstPage = pIdx === 0;
-        html += `<div class="paper-sheet rounded-lg p-1.5 sm:px-2.5 sm:py-2.5 flex flex-col justify-between"><div>`;
+        html += `<div class="paper-sheet rounded-lg ${isFirstPage ? 'p-1.5 sm:px-2.5 sm:py-2.5' : 'px-1.5 pb-1.5 pt-10 sm:px-2.5 sm:pb-2.5 sm:pt-14'} flex flex-col justify-between"><div>`;
 
         if (isFirstPage) {
           html += `<div class="relative pb-2 mb-2">
@@ -2598,7 +2635,7 @@
                 const jpAlignCls = isNarrowJp ? 'justify-center pl-0 tracking-tighter' : 'justify-start pl-1.5';
                 html += `<div class="beat-col ${isSel ? 'selected-jianpu' : 'hover:bg-emerald-50/50'} relative h-7 flex items-center ${jpAlignCls} text-[13px] font-mono cursor-pointer" data-hw-zone="jianpu" data-track="jianpu" data-m="${mIdx}" data-i="${jIdx}">${formatJianpuHTML(jb, mIdx, jIdx)}</div>`;
               });
-              html += `${renderJianpuBeamSVG(measure.jianpuBeats, measure, jpBeamPadPx, jpBeamPadR)}</div></div>`;
+              html += `${renderJianpuBeamSVG(measure.jianpuBeats, measure, jpBeamPadPx, jpBeamPadR, null, null, mIdx)}</div></div>`;
             });
             html += `</div><svg class="jp-row-arcs-svg pointer-events-none absolute left-0 w-full overflow-visible z-10" style="top: -26px; height: calc(100% + 26px);"></svg></div>`;
           }
@@ -5256,7 +5293,7 @@
           }
           y += 58;
         } else {
-          y = 38;
+          y = 108;
         }
 
         // Keep IDENTICAL full width and uniform vertical spacing on EVERY page (never shrink X!)
