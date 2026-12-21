@@ -320,6 +320,14 @@
           <span class="text-slate-700">|</span>
           <button id="movePageUpBtn" class="seg-btn px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-sky-700 border border-sky-500/40 text-sky-300 hover:text-white text-[13px] font-semibold">⌃⌃ 移至上一頁</button>
           <button id="movePageDownBtn" class="seg-btn px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-sky-700 border border-sky-500/40 text-sky-300 hover:text-white text-[13px] font-semibold">⌄⌄ 移至下一頁</button>
+          <span class="text-slate-700">|</span>
+          <div id="rowGapControlPill" class="flex items-center gap-1.5 bg-slate-800/90 border border-slate-600 rounded-lg px-2.5 py-1 min-h-[34px] select-none" style="touch-action: none;" title="上下滑動、點擊加減或直接輸入調整行距（10%～500%）">
+            <button id="rowGapMinusBtn" type="button" class="seg-btn px-1.5 py-0.5 text-slate-300 hover:text-white text-[13px] font-bold flex items-center justify-center">-</button>
+            <span class="text-[13px] font-semibold text-slate-200 whitespace-nowrap cursor-ns-resize" data-rowgap-drag="1">行距</span>
+            <input id="rowGapInput" type="number" min="10" max="500" value="100" class="w-12 bg-transparent text-center text-[13px] font-black text-amber-400 focus:outline-none focus:bg-slate-900/70 rounded px-0.5" />
+            <span class="inline-flex items-center gap-0.5 text-[13px] font-bold text-slate-300 cursor-ns-resize" data-rowgap-drag="1"><span>%</span><i data-lucide="chevrons-up-down" class="w-3.5 h-3.5 text-slate-400"></i></span>
+            <button id="rowGapPlusBtn" type="button" class="seg-btn px-1.5 py-0.5 text-slate-300 hover:text-white text-[13px] font-bold flex items-center justify-center">+</button>
+          </div>
         </div>
         <div id="ribbonMarker" class="hidden flex items-center flex-wrap gap-1.5">
           <button id="openSectionModalBtn" class="seg-btn flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-900/50 hover:bg-indigo-600 border border-indigo-500/50 text-indigo-200 hover:text-white text-[13px] font-bold"><i data-lucide="square-code" class="w-[15px] h-[15px]"></i><span>段落標記</span></button>
@@ -329,6 +337,7 @@
           <button data-rep="start" class="rep-btn seg-btn px-3 py-1.5 min-h-[34px] rounded-lg bg-slate-800 hover:bg-sky-600 border border-slate-600 text-slate-100 text-[13px] font-black inline-flex items-center justify-center" title="反覆開始">||:</button>
           <button data-rep="end" class="rep-btn seg-btn px-3 py-1.5 min-h-[34px] rounded-lg bg-slate-800 hover:bg-sky-600 border border-slate-600 text-slate-100 text-[13px] font-black inline-flex items-center justify-center" title="反覆結束">:||</button>
           <button data-rep="both" class="rep-btn seg-btn px-3 py-1.5 min-h-[34px] rounded-lg bg-slate-800 hover:bg-sky-600 border border-slate-600 text-slate-100 text-[13px] font-black inline-flex items-center justify-center" title="雙向反覆">:||:</button>
+          <button data-rep="double" class="rep-btn seg-btn px-3 py-1.5 min-h-[34px] rounded-lg bg-slate-800 hover:bg-sky-600 border border-slate-600 text-slate-100 text-[13px] font-black inline-flex items-center justify-center" title="雙小節線">||</button>
           <button data-volta="1." class="volta-btn seg-btn px-2.5 py-1.5 min-h-[34px] rounded-lg bg-slate-800 hover:bg-amber-500 hover:text-slate-950 border border-slate-600 text-slate-100 inline-flex items-center justify-center" title="第 1 房"><svg width="26" height="17" viewBox="0 0 26 18" fill="none"><path d="M2 16V2H24" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"/><text x="6" y="15" fill="currentColor" font-size="11" font-weight="800">1.</text></svg></button>
           <button data-volta="2." class="volta-btn seg-btn px-2.5 py-1.5 min-h-[34px] rounded-lg bg-slate-800 hover:bg-amber-500 hover:text-slate-950 border border-slate-600 text-slate-100 inline-flex items-center justify-center" title="第 2 房"><svg width="26" height="17" viewBox="0 0 26 18" fill="none"><path d="M2 16V2H24" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"/><text x="6" y="15" fill="currentColor" font-size="11" font-weight="800">2.</text></svg></button>
           <button data-volta="3." class="volta-btn seg-btn px-2.5 py-1.5 min-h-[34px] rounded-lg bg-slate-800 hover:bg-amber-500 hover:text-slate-950 border border-slate-600 text-slate-100 inline-flex items-center justify-center" title="第 3 房"><svg width="26" height="17" viewBox="0 0 26 18" fill="none"><path d="M2 16V2H24" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"/><text x="6" y="15" fill="currentColor" font-size="11" font-weight="800">3.</text></svg></button>
@@ -1295,7 +1304,7 @@
       return {
         section, textNote: '', timeSig: '', isRestMeasure: false,
         breakBefore: false, pullUp: false, pageBreakBefore: false, pullUpPage: false,
-        repeatStart: false, repeatEnd: false, volta: '', navSign: '',
+        repeatStart: false, repeatEnd: false, doubleBarEnd: false, volta: '', navSign: '',
         chords: [createChordSlot('4'), createChordSlot('4'), createChordSlot('4'), createChordSlot('4')],
         tabBeats: [createTabSlot('4'), createTabSlot('4'), createTabSlot('4'), createTabSlot('4')],
         jianpuBeats: [createJianpuSlot('4','0'), createJianpuSlot('4','0'), createJianpuSlot('4','0'), createJianpuSlot('4','0')],
@@ -1409,7 +1418,7 @@
 
     const state = {
       title: '晴天練習曲', artist: '演唱：示範歌手', composer: '製譜：示範製譜者',
-      originalKey: 'C', key: 'C', capo: 0, bpm: 68, timeSig: '4/4', beatsPerMeasure: 4, barsPerRow: 4, zoom: 100, activeRibbon: null,
+      originalKey: 'C', key: 'C', capo: 0, bpm: 68, timeSig: '4/4', beatsPerMeasure: 4, barsPerRow: 4, rowGapPct: 100, zoom: 100, activeRibbon: null,
       chordDisplayMode: 'name',
       tracks: { chords: true, diagrams: true, tab: true, jianpu: true, lyrics: true },
       measures: createInitialMeasures(),
@@ -1435,7 +1444,7 @@
           Object.assign(state, {
             title: p.title || state.title, artist: p.artist || state.artist,
             composer: p.composer || state.composer,
-            originalKey: p.originalKey || p.key || state.originalKey, key: p.key || state.key, capo: p.capo ?? state.capo, bpm: p.bpm || state.bpm,
+            originalKey: p.originalKey || p.key || state.originalKey, key: p.key || state.key, capo: p.capo ?? state.capo, bpm: p.bpm || state.bpm, rowGapPct: Number.isFinite(Number(p.rowGapPct)) ? Math.max(10, Math.min(500, Math.round(Number(p.rowGapPct)))) : state.rowGapPct,
             tracks: { ...state.tracks, ...(p.tracks || {}) }, measures: p.measures,
             customVoicings: p.customVoicings || {}
           });
@@ -1448,7 +1457,7 @@
       return {
         title: state.title, artist: state.artist, composer: state.composer,
         originalKey: state.originalKey, key: state.key, capo: state.capo, bpm: state.bpm,
-        timeSig: state.timeSig || '4/4', beatsPerMeasure: state.beatsPerMeasure || 4,
+        timeSig: state.timeSig || '4/4', beatsPerMeasure: state.beatsPerMeasure || 4, rowGapPct: Number.isFinite(Number(state.rowGapPct)) ? Math.max(10, Math.min(500, Math.round(Number(state.rowGapPct)))) : 100,
         tracks: state.tracks, measures: state.measures, customVoicings: state.customVoicings
       };
     }
@@ -2049,6 +2058,11 @@
     // =========================================================================
     // 5. MULTI-PAGE SCORE RENDERER (4 INDEPENDENT TRACKS PER MEASURE)
     // =========================================================================
+    function rowGapPctToPx(pct) {
+      const p = Math.max(10, Math.min(500, Number.isFinite(Number(pct)) ? Number(pct) : 100));
+      return p <= 100 ? Math.round((p / 100) * 3) : Math.round(3 + (p - 100) * 0.90);
+    }
+
     function estimateA4RowHeight(row, tracksObj) {
       const tr = tracksObj || state.tracks || { chords: true, diagrams: true, tab: true, jianpu: true, lyrics: true };
       const showChords = tr.chords !== false;
@@ -2068,7 +2082,7 @@
       if (showJp) h += 56;
       if (showLyrics) h += rowHasLyricLine2(row) ? 64 : 36;
       if (row.items.some(it => { const m = getM(it); return m.navSign === 'D.S.' || m.navSign === 'D.C.'; })) h += 22;
-      return h + 22;
+      return h + Math.round(rowGapPctToPx(state.rowGapPct) * 2.2);
     }
 
     function paginateRowsByA4Height(rows, tracksObj) {
@@ -2116,6 +2130,9 @@
       if (isStart) return `<div class="repeat-start-bar"><svg viewBox="0 0 16 72" preserveAspectRatio="none" class="w-full h-full"><rect x="0" y="0" width="4" height="72" fill="#111827"/><rect x="6.5" y="0" width="1.6" height="72" fill="#111827"/><circle cx="12.5" cy="26" r="2.2" fill="#111827"/><circle cx="12.5" cy="46" r="2.2" fill="#111827"/></svg></div>`;
       return `<div class="repeat-end-bar"><svg viewBox="0 0 16 72" preserveAspectRatio="none" class="w-full h-full"><circle cx="3.5" cy="26" r="2.2" fill="#111827"/><circle cx="3.5" cy="46" r="2.2" fill="#111827"/><rect x="7.9" y="0" width="1.6" height="72" fill="#111827"/><rect x="12" y="0" width="4" height="72" fill="#111827"/></svg></div>`;
     }
+    function renderDoubleBarHTML() {
+      return `<div class="repeat-end-bar"><svg viewBox="0 0 12 72" preserveAspectRatio="none" class="w-full h-full"><rect x="4.5" y="0" width="1.8" height="72" fill="#111827"/><rect x="10.2" y="0" width="1.8" height="72" fill="#111827"/></svg></div>`;
+    }
 
     function renderActiveTrackPills() {
       const container = document.getElementById('activeTrackPills');
@@ -2145,8 +2162,8 @@
         if (!svgEl) return;
         const hostRect = svgEl.getBoundingClientRect();
         if (!hostRect.width || hostRect.width < 10) return;
-        const scaleX = hostRect.width / (svgEl.parentElement?.clientWidth || hostRect.width) || 1;
-        const unscaledW = hostRect.width / scaleX;
+        const unscaledW = svgEl.clientWidth || hostRect.width;
+        const scaleX = unscaledW ? (hostRect.width / unscaledW) : 1;
         const exactXs = measure.tabBeats.map((_, tIdx) => {
           const pill = document.querySelector(`[data-tab-m="${mIdx}"][data-tab-i="${tIdx}"][data-tab-s="0"]`);
           if (!pill) return null;
@@ -2357,7 +2374,7 @@
           const hasBottomNav = rowItems.some(it => isBottomNav(it.measure.navSign));
           const chordOnlyBarCls = (offset) => (!state.tracks.tab && !state.tracks.jianpu) ? `border-r-[1.5px] border-slate-800 ${offset === 0 ? 'border-l-[1.5px]' : ''}` : '';
 
-          html += `<div class="gp-system flex flex-col ${(!state.tracks.tab && !state.tracks.diagrams) ? 'mb-3' : 'mb-5'}">`;
+          html += `<div class="gp-system flex flex-col" style="margin-bottom: ${rowGapPctToPx(state.rowGapPct)}px;">`;
 
           // LAYER 0: SECTION BOXES + SEGNO/CODA (TOP-LEFT) ABOVE VOLTA BRACKET
           if (hasTopMarker) {
@@ -2433,7 +2450,7 @@
               const tsLeftCls = measure.repeatStart ? 'left-3.5' : 'left-1';
               html += `<div class="tab-measure-cell grid ${tsPadCls} ${isPlayingM ? 'bg-sky-50/40' : ''}" style="grid-template-columns: ${trackGridCols(measure.tabBeats)};">
 
-                ${measure.repeatStart ? renderRepeatBarHTML(true) : ''}${measure.repeatEnd ? renderRepeatBarHTML(false) : ''}
+                ${measure.repeatStart ? renderRepeatBarHTML(true) : ''}${measure.repeatEnd ? renderRepeatBarHTML(false) : (measure.doubleBarEnd ? renderDoubleBarHTML() : '')}
                 ${tsParts ? `<span class="absolute ${tsLeftCls} top-1/2 -translate-y-1/2 z-10 bg-white/95 px-0.5 flex flex-col items-center justify-center font-serif font-black text-[13px] leading-[1.05] text-slate-900 pointer-events-none"><span>${tsParts[0]}</span><span>${tsParts[1]}</span></span>` : ''}
                 ${measure.isRestMeasure ? `<div class="absolute inset-0 z-10 flex items-center justify-center pointer-events-none"><span class="bg-white/95 px-2.5 py-1 border border-slate-800 rounded inline-flex items-center gap-1.5 text-[11px] font-black text-slate-900"><svg width="24" height="12" viewBox="0 0 24 12" fill="none"><line x1="2" y1="1" x2="2" y2="11" stroke="#111827" stroke-width="1.8"/><line x1="22" y1="1" x2="22" y2="11" stroke="#111827" stroke-width="1.8"/><rect x="2" y="4" width="20" height="4" fill="#111827"/></svg>休止</span></div>` : ''}`;
               measure.tabBeats.forEach((tb, tIdx) => {
@@ -4123,10 +4140,75 @@
       document.getElementById('markerClearBtn').addEventListener('click', () => { const m = state.measures[state.selected.measureIdx]; pushUndo(); if (mMode === 'section') m.section = ''; else m.textNote = ''; saveState(); renderScore(); document.getElementById('markerModal').classList.add('hidden'); });
       document.getElementById('markerSaveBtn').addEventListener('click', () => { const m = state.measures[state.selected.measureIdx]; pushUndo(); const v = document.getElementById('markerInput').value.trim(); if (mMode === 'section') m.section = v; else m.textNote = v; saveState(); renderScore(); document.getElementById('markerModal').classList.add('hidden'); });
 
-      document.querySelectorAll('.rep-btn').forEach(b => b.addEventListener('click', () => { const m = state.measures[state.selected.measureIdx]; pushUndo(); if (b.dataset.rep==='start') m.repeatStart=!m.repeatStart; if (b.dataset.rep==='end') m.repeatEnd=!m.repeatEnd; if (b.dataset.rep==='both') { m.repeatStart=true; m.repeatEnd=true; } saveState(); renderScore(); }));
+      document.querySelectorAll('.rep-btn').forEach(b => b.addEventListener('click', () => { const m = state.measures[state.selected.measureIdx]; pushUndo(); if (b.dataset.rep==='start') m.repeatStart=!m.repeatStart; if (b.dataset.rep==='end') { m.repeatEnd=!m.repeatEnd; if (m.repeatEnd) m.doubleBarEnd=false; } if (b.dataset.rep==='both') { m.repeatStart=true; m.repeatEnd=true; m.doubleBarEnd=false; } if (b.dataset.rep==='double') { m.doubleBarEnd=!m.doubleBarEnd; if (m.doubleBarEnd) m.repeatEnd=false; } saveState(); renderScore(); }));
       document.querySelectorAll('.volta-btn').forEach(b => b.addEventListener('click', () => { const m = state.measures[state.selected.measureIdx]; pushUndo(); m.volta = m.volta === b.dataset.volta ? '' : b.dataset.volta; saveState(); renderScore(); }));
       document.querySelectorAll('.nav-btn').forEach(b => b.addEventListener('click', () => { const m = state.measures[state.selected.measureIdx]; pushUndo(); m.navSign = m.navSign === b.dataset.nav ? '' : b.dataset.nav; saveState(); renderScore(); }));
-      document.getElementById('clearRepeatBtn').addEventListener('click', () => { const m = state.measures[state.selected.measureIdx]; pushUndo(); Object.assign(m, { repeatStart:false, repeatEnd:false, volta:'', navSign:'' }); saveState(); renderScore(); });
+      document.getElementById('clearRepeatBtn').addEventListener('click', () => { const m = state.measures[state.selected.measureIdx]; pushUndo(); Object.assign(m, { repeatStart:false, repeatEnd:false, doubleBarEnd:false, volta:'', navSign:'' }); saveState(); renderScore(); });
+
+      // Row Gap (行距 %) input + +/- (10% step) + vertical swipe/drag (上下滑動調整, 10% - 500%)
+      let rgLastRendered = null, rgSuppressClick = false;
+      const syncRowGapUI = (val, livePaginate = false) => {
+        const num = Number(val);
+        const clamped = Math.max(10, Math.min(500, Math.round(Number.isFinite(num) ? num : 100)));
+        const changed = (state.rowGapPct !== clamped);
+        state.rowGapPct = clamped;
+        const iEl = document.getElementById('rowGapInput');
+        if (iEl) iEl.value = String(clamped);
+        if (livePaginate) {
+          if (changed || rgLastRendered !== clamped) {
+            rgLastRendered = clamped;
+            renderScore();
+          }
+        } else {
+          const gapPx = rowGapPctToPx(clamped);
+          document.querySelectorAll('#pagesContainer .gp-system').forEach(el => { el.style.marginBottom = `${gapPx}px`; });
+          if (typeof syncZoomSizer === 'function') syncZoomSizer((state.zoom || 100) / 100);
+          if (typeof drawJianpuRowArcs === 'function') drawJianpuRowArcs();
+        }
+      };
+      const commitRowGap = (val) => { syncRowGapUI(val, true); saveState(); };
+      document.getElementById('rowGapInput').addEventListener('change', (e) => { commitRowGap(e.target.value); });
+      document.getElementById('rowGapMinusBtn').addEventListener('click', (e) => { if (rgSuppressClick) { e.preventDefault(); return; } commitRowGap((state.rowGapPct ?? 100) - 10); });
+      document.getElementById('rowGapPlusBtn').addEventListener('click', (e) => { if (rgSuppressClick) { e.preventDefault(); return; } commitRowGap((state.rowGapPct ?? 100) + 10); });
+      const rgPill = document.getElementById('rowGapControlPill');
+      if (rgPill) {
+        let rgTracking = false, rgMoved = false, rgStartY = 0, rgStartVal = 100, rgPointerId = null;
+        rgPill.addEventListener('pointerdown', (e) => {
+          rgTracking = true;
+          rgMoved = false;
+          rgSuppressClick = false;
+          rgStartY = e.clientY;
+          rgStartVal = Number.isFinite(Number(state.rowGapPct)) ? Number(state.rowGapPct) : 100;
+          rgPointerId = e.pointerId;
+        });
+        window.addEventListener('pointermove', (e) => {
+          if (!rgTracking || (rgPointerId !== null && e.pointerId !== rgPointerId)) return;
+          const dy = rgStartY - e.clientY; // swipe up -> larger gap
+          if (!rgMoved) {
+            if (Math.abs(dy) < 4) return;
+            rgMoved = true;
+            rgSuppressClick = true;
+            const inp = document.getElementById('rowGapInput');
+            if (inp && document.activeElement === inp) inp.blur();
+          }
+          e.preventDefault();
+          syncRowGapUI(rgStartVal + dy * 1.15, true);
+        }, { passive: false });
+        const endRgDrag = (e) => {
+          if (!rgTracking) return;
+          const didMove = rgMoved;
+          rgTracking = false;
+          rgMoved = false;
+          rgPointerId = null;
+          if (didMove) {
+            saveState();
+            renderScore();
+            setTimeout(() => { rgSuppressClick = false; }, 120);
+          }
+        };
+        window.addEventListener('pointerup', endRgDrag);
+        window.addEventListener('pointercancel', endRgDrag);
+      }
 
       // Workbench tabs & nav
       document.querySelectorAll('.workbench-tab-btn').forEach(b => b.addEventListener('click', () => {
@@ -4481,7 +4563,7 @@
 
     function measureHasContent(m) {
       if (!m) return false;
-      if (m.section || m.textNote || m.volta || m.navSign || m.repeatStart || m.repeatEnd) return true;
+      if (m.section || m.textNote || m.volta || m.navSign || m.repeatStart || m.repeatEnd || m.doubleBarEnd) return true;
       if ((m.chords || []).some(c => c.chord && c.chord.degree)) return true;
       if ((m.tabBeats || []).some(tb => (tb.tab || []).some(v => v !== null && v !== undefined) || tb.tech)) return true;
       if ((m.jianpuBeats || []).some(jb => jb.note && jb.note !== '0')) return true;
@@ -5271,6 +5353,11 @@
                 ctx.arc(mx + 14, y + chordRowH * 0.65, 2.4, 0, Math.PI * 2);
                 ctx.fill();
               }
+              if (chordOnlyBars && !m.repeatEnd && m.doubleBarEnd) {
+                ctx.fillStyle = '#0f172a';
+                ctx.fillRect(mx + mW - 1.8, y - 2, 1.8, chordRowH - 4);
+                ctx.fillRect(mx + mW - 6.8, y - 2, 1.8, chordRowH - 4);
+              }
               if (chordOnlyBars && m.repeatEnd) {
                 ctx.fillStyle = '#0f172a';
                 ctx.fillRect(mx + mW - 4.5, y - 2, 4.5, chordRowH - 4);
@@ -5374,6 +5461,10 @@
                 ctx.arc(mx + mW - 17, tabTop + sp * 1.5, 3, 0, Math.PI * 2);
                 ctx.arc(mx + mW - 17, tabTop + sp * 3.5, 3, 0, Math.PI * 2);
                 ctx.fill();
+              } else if (m.doubleBarEnd) {
+                ctx.fillStyle = '#0f172a';
+                ctx.fillRect(mx + mW - 2.0, tabTop, 2.0, staffH);
+                ctx.fillRect(mx + mW - 8.0, tabTop, 2.0, staffH);
               }
 
               // Mid-score Time Signature (e.g. 2/4 change or 4/4 restoration)
@@ -5861,7 +5952,9 @@
             }
           }
 
-          y += Math.max(20, 52 + extraGapAdjust);
+          const exportRowGapPct = Number.isFinite(Number(src.rowGapPct)) ? Number(src.rowGapPct) : (Number.isFinite(Number(state.rowGapPct)) ? Number(state.rowGapPct) : 100);
+          const exportRowGap = Math.round(rowGapPctToPx(exportRowGapPct) * 2.2);
+          y += Math.max(2, exportRowGap + extraGapAdjust);
         });
         ctx.restore();
 
@@ -6324,7 +6417,7 @@
         composer: p.composer || '',
         originalKey: p.originalKey || p.key || 'C', key: p.key || 'C',
         capo: p.capo ?? 0, bpm: p.bpm || 68,
-        timeSig: p.timeSig || '4/4', beatsPerMeasure: p.beatsPerMeasure || Number((p.timeSig || '4/4').split('/')[0]) || 4,
+        timeSig: p.timeSig || '4/4', beatsPerMeasure: p.beatsPerMeasure || Number((p.timeSig || '4/4').split('/')[0]) || 4, rowGapPct: Number.isFinite(Number(p.rowGapPct)) ? Math.max(10, Math.min(500, Math.round(Number(p.rowGapPct)))) : 100,
         tracks: { chords: true, diagrams: true, tab: true, jianpu: true, lyrics: true, ...(p.tracks || {}) },
         measures: Array.isArray(p.measures) && p.measures.length ? JSON.parse(JSON.stringify(p.measures)) : [createEmptyMeasure()],
         customVoicings: p.customVoicings ? JSON.parse(JSON.stringify(p.customVoicings)) : {},
@@ -6334,6 +6427,7 @@
       document.getElementById('keySelect').value = state.key;
       document.getElementById('capoSelect').value = String(state.capo);
       document.getElementById('bpmInput').value = String(state.bpm);
+      if (document.getElementById('rowGapInput')) document.getElementById('rowGapInput').value = String(state.rowGapPct ?? 100);
       document.getElementById('headerSongSubtitle').textContent = state.title;
       const tsBtn = document.getElementById('changeTimeSigBtn');
       if (tsBtn) tsBtn.textContent = `${state.timeSig || '4/4'} 換拍號`;
