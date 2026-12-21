@@ -1967,10 +1967,11 @@
           }
         }
         const hasAny = noteStrings.length > 0;
+        const isStandaloneStrum = !hasAny && (bt.tech === 'down' || bt.tech === 'up' || bt.tech === 'arp' || bt.tech === 'arpDown');
         const lowestS = hasAny ? noteStrings[noteStrings.length - 1] : -1;
         const x = xOf(i);
-        const y1 = hasAny ? -(84 - (7 + lowestS * 14) - 5.5) : 0;
-        svg += `<line x1="${x}" y1="${y1.toFixed(1)}" x2="${x}" y2="${stemBottom}" stroke="${hasAny ? '#0f172a' : '#cbd5e1'}" stroke-width="1.35" />`;
+        const y1 = hasAny ? -(84 - (7 + lowestS * 14) - 5.5) : (isStandaloneStrum ? -2 : 0);
+        svg += `<line x1="${x}" y1="${y1.toFixed(1)}" x2="${x}" y2="${stemBottom}" stroke="${(hasAny || isStandaloneStrum) ? '#0f172a' : '#cbd5e1'}" stroke-width="1.35" />`;
         if (hasAny) {
           for (let k = 0; k < noteStrings.length - 1; k++) {
             const sTop = noteStrings[k], sBot = noteStrings[k + 1];
@@ -2477,7 +2478,7 @@
                     if (hv !== null && hv !== undefined && hv !== '') maxLabelLen = Math.max(maxLabelLen, 4);
                     else if (tv !== null && tv !== undefined && tv !== '') maxLabelLen = Math.max(maxLabelLen, String(tv).length);
                   }
-                  const posStyle = `left: -2px; top: 0; height: 84px; width: 10px;`;
+                  const posStyle = filled.length ? 'left: -2px; top: 0; height: 84px; width: 10px;' : 'left: 7.5px; top: 0; height: 84px; width: 10px;';
                   if (tech === 'down') {
                     techOverlay = `<svg class="pointer-events-none absolute z-10" style="${posStyle}" viewBox="0 0 10 84" fill="none"><line x1="5" y1="${y1}" x2="5" y2="${y2 - 2}" stroke="#0f172a" stroke-width="1.45"/><path d="M1.8 ${y2 - 6.2} L5 ${y2} L8.2 ${y2 - 6.2}" stroke="#0f172a" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
                   } else if (tech === 'up') {
@@ -5537,7 +5538,7 @@
                   const maxS = filled.length ? Math.max(...filled) : 5;
                   const ay1 = Math.max(tabTop + 1, tabTop + minS * sp - 5);
                   const ay2 = Math.min(tabTop + staffH - 1, tabTop + maxS * sp + 5);
-                  const ax = bx - (maxLen >= 4 ? 22 : (maxLen >= 2 ? 15 : 11));
+                  const ax = filled.length ? (bx - (maxLen >= 4 ? 22 : (maxLen >= 2 ? 15 : 11))) : bx;
                   ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.7; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
                   if (tb.tech === 'down') {
                     ctx.beginPath(); ctx.moveTo(ax, ay1); ctx.lineTo(ax, ay2 - 2); ctx.stroke();
@@ -5639,10 +5640,11 @@
                   }
                 }
                 const hasAny = noteStrings.length > 0;
+                const isStandaloneStrum = !hasAny && (bt.tech === 'down' || bt.tech === 'up' || bt.tech === 'arp' || bt.tech === 'arpDown');
                 const lowestS = hasAny ? noteStrings[noteStrings.length - 1] : -1;
                 const bx = mx + layout[bi].cx;
-                const thisStemTop = hasAny ? (tabTop + lowestS * sp + 7) : stemTop;
-                ctx.strokeStyle = hasAny ? '#0f172a' : '#cbd5e1'; ctx.lineWidth = 1.7;
+                const thisStemTop = hasAny ? (tabTop + lowestS * sp + 7) : (isStandaloneStrum ? (tabTop + staffH - 1) : stemTop);
+                ctx.strokeStyle = (hasAny || isStandaloneStrum) ? '#0f172a' : '#cbd5e1'; ctx.lineWidth = 1.7;
                 ctx.beginPath(); ctx.moveTo(bx, thisStemTop); ctx.lineTo(bx, stemBot); ctx.stroke();
                 if (hasAny) {
                   for (let k = 0; k < noteStrings.length - 1; k++) {
