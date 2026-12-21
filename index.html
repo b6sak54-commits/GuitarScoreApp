@@ -1218,12 +1218,12 @@
       return String(str).replace(/([#b])/g, '<sup class="chord-acc">$1</sup>');
     }
 
-    function drawCanvasChordName(ctx, text, x, y, align = 'left', basePx = 19) {
+    function drawCanvasChordName(ctx, text, x, y, align = 'left', basePx = 19, fontFamily = '-apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", sans-serif') {
       const str = String(text || '');
       if (!str) return;
-      const baseFont = `800 ${basePx}px ${UI_FONT}`;
+      const baseFont = `800 ${basePx}px ${fontFamily}`;
       const accPx = Math.round(basePx * 0.66);
-      const accFont = `800 ${accPx}px ${UI_FONT}`;
+      const accFont = `800 ${accPx}px ${fontFamily}`;
       const accLift = Math.round(basePx * 0.36);
       const parts = str.split(/([#b])/).filter(Boolean).map(tok => ({
         tok, isAcc: tok === '#' || tok === 'b'
