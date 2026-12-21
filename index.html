@@ -62,6 +62,7 @@
     .tab-fret-pill.has-val { background-color: #ffffff; color: #111827; }
     .tab-fret-pill.active-string { background-color: #0284c7; color: #ffffff; box-shadow: 0 0 0 1.5px rgba(56, 189, 248, 0.55); }
     .tab-fret-pill:hover { background-color: #e0f2fe; color: #0369a1; }
+    .chord-acc { font-size: 0.66em; font-weight: 800; line-height: 0; vertical-align: super; position: relative; top: -0.32em; margin-left: 0.5px; }
     .chord-diag-btn { cursor: pointer; border-radius: 4px; padding: 1px 2px; transition: background-color 0.12s, box-shadow 0.12s; }
     .chord-diag-btn:hover { background-color: #fef3c7; box-shadow: 0 0 0 1.5px #f59e0b; }
     .section-box-badge {
@@ -1212,6 +1213,37 @@
       return s;
     }
 
+    function formatChordHTML(str) {
+      if (!str) return '';
+      return String(str).replace(/([#b])/g, '<sup class="chord-acc">$1</sup>');
+    }
+
+    function drawCanvasChordName(ctx, text, x, y, align = 'left', basePx = 19) {
+      const str = String(text || '');
+      if (!str) return;
+      const baseFont = `800 ${basePx}px ${UI_FONT}`;
+      const accPx = Math.round(basePx * 0.66);
+      const accFont = `800 ${accPx}px ${UI_FONT}`;
+      const accLift = Math.round(basePx * 0.36);
+      const parts = str.split(/([#b])/).filter(Boolean).map(tok => ({
+        tok, isAcc: tok === '#' || tok === 'b'
+      }));
+      let totalW = 0;
+      parts.forEach(pt => {
+        ctx.font = pt.isAcc ? accFont : baseFont;
+        pt.w = ctx.measureText(pt.tok).width + (pt.isAcc ? 0.5 : 0);
+        totalW += pt.w;
+      });
+      let cx = align === 'center' ? (x - totalW / 2) : x;
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#0f172a';
+      parts.forEach(pt => {
+        ctx.font = pt.isAcc ? accFont : baseFont;
+        ctx.fillText(pt.tok, cx + (pt.isAcc ? 0.5 : 0), pt.isAcc ? (y - accLift) : y);
+        cx += pt.w;
+      });
+    }
+
     function getChordVoicingLowToHigh(chord, key, ignoreCustom = false) {
       if (!chord || !chord.degree) return [null,null,null,null,null,null];
       if (!ignoreCustom && Array.isArray(chord.customVoicing) && chord.customVoicing.length === 6) return [...chord.customVoicing];
@@ -2091,7 +2123,7 @@
       if (showChords || showDiags) h += (showDiags ? (showTab ? 94 : 80) : (showTab ? 42 : 30));
       if (showTab) h += (5 * 16) + 56;
       if (showJp) h += 56;
-      if (showLyrics) h += rowHasLyricLine2(row) ? 64 : 36;
+      if (showLyrics) h += 64;
       if (row.items.some(it => { const m = getM(it); return m.navSign === 'D.S.' || m.navSign === 'D.C.'; })) h += 22;
       return h + Math.round(rowGapPctToPx(state.rowGapPct) * 2.2);
     }
@@ -2459,7 +2491,7 @@
                 html += `<div class="beat-col ${isSel ? 'selected-chord' : 'hover:bg-amber-50/50'} h-full flex flex-col items-start justify-end ${chordCellPad} pb-0.5 pt-1.5 min-h-[28px] cursor-pointer" data-hw-zone="chord" data-track="chord" data-m="${mIdx}" data-i="${cIdx}">`;
                 if (cs.chord && chordStr) {
                   html += `<div class="inline-flex flex-col items-center">`;
-                  if (state.tracks.chords) html += `<span class="text-[15px] font-extrabold text-slate-900 leading-tight whitespace-nowrap">${chordStr}</span>`;
+                  if (state.tracks.chords) html += `<span class="text-[15px] font-extrabold text-slate-900 leading-tight whitespace-nowrap">${formatChordHTML(chordStr)}</span>`;
                   if (state.tracks.diagrams) html += `<div class="chord-diag-btn" data-edit-diag-m="${mIdx}" data-edit-diag-c="${cIdx}" title="點擊編輯 ${chordStr} 指法圖">${renderPaperChordSVG(getChordVoicingLowToHigh(cs.chord, state.key))}</div>`;
                   html += `</div>`;
                 } else {
@@ -5427,17 +5459,13 @@
                 if (showDiags) {
                   const diagCx = Math.max(mx + chordPadL + 22, cx + 10);
                   if (showChords) {
-                    ctx.textAlign = 'center'; ctx.fillStyle = '#0f172a';
-                    ctx.font = `800 19px ${UI_FONT}`;
-                    ctx.fillText(name, diagCx, y + 17);
+                    drawCanvasChordName(ctx, name, diagCx, y + 17, 'center', 19);
                   }
                   const voicing = getChordVoicingLowToHigh(cs.chord, src.key || 'C');
                   drawCanvasChordDiagram(ctx, diagCx, y + (showChords ? 23 : 4), voicing);
                 } else if (showChords) {
                   const chordTextX = Math.max(mx + chordPadL + 6, cx - 4);
-                  ctx.textAlign = 'left'; ctx.fillStyle = '#0f172a';
-                  ctx.font = `800 19px ${UI_FONT}`;
-                  ctx.fillText(name, chordTextX, y + 17);
+                  drawCanvasChordName(ctx, name, chordTextX, y + 17, 'left', 19);
                 }
               });
             });
@@ -5952,8 +5980,7 @@
 
           // LAYER 4: Lyrics — Line 1 (+ Line 2 when any measure in row has 2nd-verse lyrics, exact 1:1 with Live Editor)
           if (showLyrics) {
-            const hasLine2InRow = rowHasLyricLine2(row);
-            const maxLines = hasLine2InRow ? 2 : 1;
+            const maxLines = 2;
             for (let lineIdx = 0; lineIdx < maxLines; lineIdx++) {
               const lk = getLyricKeys(lineIdx);
               const lyrY = y + 20;
