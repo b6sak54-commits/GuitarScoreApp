@@ -1935,16 +1935,45 @@
       return groups;
     }
 
-    function renderTabBeamSVG(tabBeats, measure = null) {
+    function renderTabBeamSVG(tabBeats, measure = null, exactXs = null, exactW = null) {
       if (!tabBeats.length) return '';
-      const W = 200, H = 22, stemBottom = 19, primaryY = 18.2, secondaryY = 13.4;
+      const W = (exactW && exactW > 10) ? exactW : 200, H = 22, stemBottom = 19, primaryY = 18.2, secondaryY = 13.4;
       const layout = getProportionalLayout(tabBeats, W);
-      const xOf = (i) => layout[i].cx, wOf = (i) => layout[i].width;
-      let svg = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" class="w-full h-[22px] block overflow-visible">`;
+      const xOf = (i) => (exactXs && typeof exactXs[i] === 'number') ? exactXs[i] : layout[i].cx;
+      const wOf = (i) => {
+        if (exactXs && exactXs.length > 1) {
+          if (i < exactXs.length - 1) return Math.max(8, exactXs[i + 1] - exactXs[i]);
+          return Math.max(8, W - exactXs[i]);
+        }
+        return layout[i].width;
+      };
+      let svg = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="${exactXs ? 'xMinYMin meet' : 'none'}" class="w-full h-[22px] block overflow-visible">`;
       tabBeats.forEach((bt, i) => {
-        const hasAny = bt.tab.some(v => v !== null && v !== undefined && v !== '');
+        const noteStrings = [];
+        for (let st = 0; st < 6; st++) {
+          const tv = bt.tab && bt.tab[st];
+          const hv = bt.harmonics && bt.harmonics[st];
+          if ((tv !== null && tv !== undefined && tv !== '') || (hv !== null && hv !== undefined && hv !== '')) {
+            noteStrings.push(st);
+          }
+        }
+        const hasAny = noteStrings.length > 0;
+        const lowestS = hasAny ? noteStrings[noteStrings.length - 1] : -1;
         const x = xOf(i);
-        svg += `<line x1="${x}" y1="0" x2="${x}" y2="${stemBottom}" stroke="${hasAny ? '#0f172a' : '#cbd5e1'}" stroke-width="1.35" />`;
+        const y1 = hasAny ? -(84 - (7 + lowestS * 14) - 5.5) : 0;
+        svg += `<line x1="${x}" y1="${y1.toFixed(1)}" x2="${x}" y2="${stemBottom}" stroke="${hasAny ? '#0f172a' : '#cbd5e1'}" stroke-width="1.35" />`;
+        if (hasAny) {
+          for (let k = 0; k < noteStrings.length - 1; k++) {
+            const sTop = noteStrings[k], sBot = noteStrings[k + 1];
+            if (sBot - sTop >= 2) {
+              const gTop = -(84 - (7 + sTop * 14) - 5.5);
+              const gBot = -(84 - (7 + sBot * 14) + 5.5);
+              if (gBot > gTop) {
+                svg += `<line x1="${x}" y1="${gTop.toFixed(1)}" x2="${x}" y2="${gBot.toFixed(1)}" stroke="#0f172a" stroke-width="1.35" />`;
+              }
+            }
+          }
+        }
         if (bt.dotted && hasAny) svg += `<circle cx="${x + 4.5}" cy="10.5" r="1.4" fill="#0f172a" />`;
       });
       getBeatGroupsFromTrack(tabBeats, measure).forEach(g => {
@@ -2105,7 +2134,34 @@
       });
     }
 
+    function syncTabBeamsToNotes() {
+      const hosts = document.querySelectorAll('[data-tab-stem-m]');
+      if (!hosts.length) return;
+      hosts.forEach(host => {
+        const mIdx = Number(host.dataset.tabStemM);
+        const measure = state.measures[mIdx];
+        if (!measure || measure.isRestMeasure || !measure.tabBeats || !measure.tabBeats.length) return;
+        const svgEl = host.querySelector('svg');
+        if (!svgEl) return;
+        const hostRect = svgEl.getBoundingClientRect();
+        if (!hostRect.width || hostRect.width < 10) return;
+        const scaleX = hostRect.width / (svgEl.parentElement?.clientWidth || hostRect.width) || 1;
+        const unscaledW = hostRect.width / scaleX;
+        const exactXs = measure.tabBeats.map((_, tIdx) => {
+          const pill = document.querySelector(`[data-tab-m="${mIdx}"][data-tab-i="${tIdx}"][data-tab-s="0"]`);
+          if (!pill) return null;
+          const pr = pill.getBoundingClientRect();
+          return ((pr.left + pr.width / 2) - hostRect.left) / scaleX;
+        });
+        if (exactXs.some(x => x === null || !Number.isFinite(x))) return;
+        const tmp = document.createElement('div');
+        tmp.innerHTML = renderTabBeamSVG(measure.tabBeats, measure, exactXs, unscaledW);
+        if (tmp.firstElementChild) svgEl.replaceWith(tmp.firstElementChild);
+      });
+    }
+
     function drawJianpuRowArcs() {
+      syncTabBeamsToNotes();
       const scale = document.body.classList.contains('exporting-score') ? 1 : ((state.zoom || 100) / 100 || 1);
       const JP_PAD_TOP = 26;
       const TAB_PAD_TOP = 18;
@@ -2494,7 +2550,7 @@
             rowItems.forEach(({ measure, mIdx }, offset) => {
               const changedTs = getDisplayTimeSigChange(state.measures, mIdx);
               const tsPadCls = (offset > 0 && changedTs) ? (measure.repeatStart ? 'pl-[36px] pr-1' : 'pl-[26px] pr-1') : 'px-1';
-              html += `<div class="relative ${tsPadCls}">${measure.isRestMeasure ? '' : renderTabBeamSVG(measure.tabBeats, measure)}<div class="absolute inset-0 grid ${tsPadCls}" style="grid-template-columns: ${trackGridCols(measure.tabBeats)};">${measure.tabBeats.map((_, tIdx) => `<div data-hw-zone="rhythm" data-m="${mIdx}" data-i="${tIdx}"></div>`).join('')}</div></div>`;
+              html += `<div class="relative ${tsPadCls}" data-tab-stem-m="${mIdx}">${measure.isRestMeasure ? '' : renderTabBeamSVG(measure.tabBeats, measure)}<div class="absolute inset-0 grid ${tsPadCls}" style="grid-template-columns: ${trackGridCols(measure.tabBeats)};">${measure.tabBeats.map((_, tIdx) => `<div data-hw-zone="rhythm" data-m="${mIdx}" data-i="${tIdx}"></div>`).join('')}</div></div>`;
             });
             html += `</div></div>`;
           }
@@ -5483,10 +5539,32 @@
               const pBeamY = stemBot - 1;
               const sBeamY = stemBot - 7.5;
               tabBeats.forEach((bt, bi) => {
-                const hasAny = (bt.tab || []).some(v => v !== null && v !== undefined && v !== '');
+                const noteStrings = [];
+                for (let st = 0; st < 6; st++) {
+                  const tv = bt.tab && bt.tab[st];
+                  const hv = bt.harmonics && bt.harmonics[st];
+                  if ((tv !== null && tv !== undefined && tv !== '') || (hv !== null && hv !== undefined && hv !== '')) {
+                    noteStrings.push(st);
+                  }
+                }
+                const hasAny = noteStrings.length > 0;
+                const lowestS = hasAny ? noteStrings[noteStrings.length - 1] : -1;
                 const bx = mx + layout[bi].cx;
+                const thisStemTop = hasAny ? (tabTop + lowestS * sp + 7) : stemTop;
                 ctx.strokeStyle = hasAny ? '#0f172a' : '#cbd5e1'; ctx.lineWidth = 1.7;
-                ctx.beginPath(); ctx.moveTo(bx, stemTop); ctx.lineTo(bx, stemBot); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(bx, thisStemTop); ctx.lineTo(bx, stemBot); ctx.stroke();
+                if (hasAny) {
+                  for (let k = 0; k < noteStrings.length - 1; k++) {
+                    const sTop = noteStrings[k], sBot = noteStrings[k + 1];
+                    if (sBot - sTop >= 2) {
+                      const gTop = tabTop + sTop * sp + 7;
+                      const gBot = tabTop + sBot * sp - 7;
+                      if (gBot > gTop) {
+                        ctx.beginPath(); ctx.moveTo(bx, gTop); ctx.lineTo(bx, gBot); ctx.stroke();
+                      }
+                    }
+                  }
+                }
                 if (bt.dotted && hasAny) {
                   ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(bx + 6, stemTop + 14, 2.2, 0, Math.PI * 2); ctx.fill();
                 }
