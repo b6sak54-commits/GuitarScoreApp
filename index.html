@@ -181,13 +181,10 @@
       <button id="openLibraryBtn" class="seg-btn flex items-center gap-1.5 px-2.5 py-[7px] rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-amber-300 text-[13px] font-bold shrink-0 whitespace-nowrap" title="返回專案列表">
         <i data-lucide="folder-open" class="w-[15px] h-[15px]"></i><span>樂譜庫</span>
       </button>
-      <div class="w-[34px] h-[34px] rounded-lg bg-gradient-to-br from-amber-400 to-orange-600 hidden md:flex items-center justify-center shrink-0 shadow">
-        <i data-lucide="guitar" class="w-[18px] h-[18px] text-slate-950"></i>
-      </div>
-      <div class="hidden sm:flex flex-col leading-tight min-w-0">
-        <span class="text-[12.5px] font-bold tracking-wide text-amber-400 truncate">Guitar Pro iPad</span>
-        <span id="headerSongSubtitle" class="text-[11.5px] text-slate-400 truncate">晴天練習曲</span>
-      </div>
+      <button id="openSongInfoModalBtn" type="button" class="seg-btn flex items-center gap-1.5 px-2.5 py-[7px] rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-slate-100 text-[13px] font-bold min-w-0 max-w-[165px] shrink" title="編輯曲目資訊">
+        <span id="headerSongSubtitle" class="truncate">晴天練習曲</span>
+        <i data-lucide="pencil" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+      </button>
       <div class="flex items-center gap-1.5 ml-1 bg-slate-800/90 border border-slate-700 rounded-lg px-2.5 py-1.5 shrink-0 whitespace-nowrap">
         <label class="text-[11.5px] text-slate-400 hidden md:inline">Key:</label>
         <select id="origKeySelect" class="hidden md:inline bg-transparent text-slate-200 font-bold text-[13px] focus:outline-none cursor-pointer" title="歌曲原調 (Key)">
@@ -956,6 +953,58 @@
     </div>
   </div>
 
+  <!-- EDIT SONG INFO MODAL -->
+  <div id="songInfoModal" class="no-print hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-[#121a2d] border border-slate-700/80 rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-slate-800">
+        <h3 class="text-base font-black text-slate-100">編輯曲目資訊</h3>
+        <button id="closeSongInfoModalBtn" type="button" class="text-slate-400 hover:text-white p-1"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="p-5 space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-300 mb-1.5">歌名</label>
+          <input id="editSongTitleInput" type="text" placeholder="請輸入歌名" class="w-full bg-[#0c1220] border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-amber-400" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-300 mb-1.5">歌手</label>
+            <input id="editSongArtistInput" type="text" placeholder="選填" class="w-full bg-[#0c1220] border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-amber-400" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-300 mb-1.5">製譜者</label>
+            <input id="editSongComposerInput" type="text" placeholder="選填" class="w-full bg-[#0c1220] border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-amber-400" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-300 mb-1.5">速度</label>
+            <input id="editSongBpmInput" type="number" min="40" max="220" value="68" class="w-full bg-[#0c1220] border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-black text-amber-400 focus:outline-none focus:border-amber-400" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-300 mb-1.5">拍號</label>
+            <div class="flex items-center gap-1.5">
+              <div class="flex-1 flex items-center justify-between bg-[#0c1220] border border-slate-700 rounded-xl px-2 py-2">
+                <button id="editSongTsNumMinus" type="button" class="seg-btn w-6 h-6 flex items-center justify-center text-slate-300 hover:text-white font-bold">-</button>
+                <span id="editSongTsNumVal" class="text-sm font-black text-slate-100">4</span>
+                <button id="editSongTsNumPlus" type="button" class="seg-btn w-6 h-6 flex items-center justify-center text-slate-300 hover:text-white font-bold">+</button>
+              </div>
+              <span class="text-slate-400 font-black text-sm">/</span>
+              <div class="flex-1 flex items-center justify-between bg-[#0c1220] border border-slate-700 rounded-xl px-2 py-2">
+                <button id="editSongTsDenMinus" type="button" class="seg-btn w-6 h-6 flex items-center justify-center text-slate-300 hover:text-white font-bold">-</button>
+                <span id="editSongTsDenVal" class="text-sm font-black text-slate-100">4</span>
+                <button id="editSongTsDenPlus" type="button" class="seg-btn w-6 h-6 flex items-center justify-center text-slate-300 hover:text-white font-bold">+</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="flex items-center justify-end gap-2.5 pt-2">
+          <button id="cancelSongInfoModalBtn" type="button" class="seg-btn px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold">取消</button>
+          <button id="saveSongInfoModalBtn" type="button" class="seg-btn px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black shadow-lg">儲存變更</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- INSERT MEASURE MODAL -->
   <div id="insertMeasureModal" class="no-print hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl w-full max-w-sm p-5">
@@ -1356,7 +1405,7 @@
     }
 
     const state = {
-      title: '晴天練習曲', artist: '演唱：示範歌手', lyricist: '作詞：示範詞人', composer: '作曲：示範曲作者',
+      title: '晴天練習曲', artist: '演唱：示範歌手', composer: '製譜：示範製譜者',
       originalKey: 'C', key: 'C', capo: 0, bpm: 68, timeSig: '4/4', beatsPerMeasure: 4, barsPerRow: 4, zoom: 100, activeRibbon: null,
       chordDisplayMode: 'name',
       tracks: { chords: true, diagrams: true, tab: true, jianpu: true, lyrics: true },
@@ -1382,7 +1431,7 @@
         if (p && Array.isArray(p.measures) && p.measures[0]?.tabBeats && p.measures[0]?.jianpuBeats) {
           Object.assign(state, {
             title: p.title || state.title, artist: p.artist || state.artist,
-            lyricist: p.lyricist || state.lyricist, composer: p.composer || state.composer,
+            composer: p.composer || state.composer,
             originalKey: p.originalKey || p.key || state.originalKey, key: p.key || state.key, capo: p.capo ?? state.capo, bpm: p.bpm || state.bpm,
             tracks: { ...state.tracks, ...(p.tracks || {}) }, measures: p.measures,
             customVoicings: p.customVoicings || {}
@@ -1394,7 +1443,7 @@
     const PROJECTS_STORAGE_KEY = 'gp_ipad_projects_v1';
     function serializeProjectData() {
       return {
-        title: state.title, artist: state.artist, lyricist: state.lyricist, composer: state.composer,
+        title: state.title, artist: state.artist, composer: state.composer,
         originalKey: state.originalKey, key: state.key, capo: state.capo, bpm: state.bpm,
         timeSig: state.timeSig || '4/4', beatsPerMeasure: state.beatsPerMeasure || 4,
         tracks: state.tracks, measures: state.measures, customVoicings: state.customVoicings
@@ -2232,7 +2281,6 @@
                 </div>
               </div>
               <div class="flex flex-col items-end gap-0.5 text-xs text-slate-700">
-                <input id="songLyricistInput" type="text" value="${(state.lyricist || '').replace(/"/g,'&quot;')}" class="text-right bg-transparent focus:outline-none focus:bg-amber-50 rounded px-1 w-36" />
                 <input id="songComposerInput" type="text" value="${(state.composer || '').replace(/"/g,'&quot;')}" class="text-right bg-transparent focus:outline-none focus:bg-amber-50 rounded px-1 w-36" />
               </div>
             </div>
@@ -2566,7 +2614,7 @@
         if (el) el.addEventListener('input', (e) => { state[key] = e.target.value; if (sub) document.getElementById('headerSongSubtitle').textContent = state.title; saveState(); });
       };
       bindHdr('songTitleInput', 'title', true); bindHdr('songArtistInput', 'artist');
-      bindHdr('songLyricistInput', 'lyricist'); bindHdr('songComposerInput', 'composer');
+      bindHdr('songComposerInput', 'composer');
 
       // Freely Draggable H / P / S badges on the score!
       container.querySelectorAll('.draggable-hps').forEach(badge => {
@@ -5035,12 +5083,10 @@
           const keyInfo = `Key: ${src.originalKey || src.key || 'C'}   Play: ${src.key || 'C'}   Capo: ${src.capo || 0}`;
           ctx.fillText(keyInfo, marginX + 34, y + 28);
 
-          // Top-right Lyricist / Composer
+          // Top-right Transcriber / Composer
           ctx.textAlign = 'right'; ctx.fillStyle = '#334155'; ctx.font = `500 15px ${UI_FONT}`;
-          if (src.lyricist) ctx.fillText(/^作詞/.test(src.lyricist) ? src.lyricist : `作詞：${src.lyricist}`, W - marginX, y + 6);
           if (src.composer) {
-            const compTxt = /^(作曲|製譜|編曲)/.test(src.composer) ? src.composer : (src.lyricist ? `作曲：${src.composer}` : src.composer);
-            ctx.fillText(compTxt, W - marginX, y + 28);
+            ctx.fillText(src.composer, W - marginX, y + 28);
           }
           y += 58;
         } else {
@@ -6170,7 +6216,7 @@
       state.currentProjectId = proj.id;
       Object.assign(state, {
         title: p.title || '未命名吉他譜', artist: p.artist || '',
-        lyricist: p.lyricist || '', composer: p.composer || '',
+        composer: p.composer || '',
         originalKey: p.originalKey || p.key || 'C', key: p.key || 'C',
         capo: p.capo ?? 0, bpm: p.bpm || 68,
         timeSig: p.timeSig || '4/4', beatsPerMeasure: p.beatsPerMeasure || Number((p.timeSig || '4/4').split('/')[0]) || 4,
@@ -6259,7 +6305,7 @@
                 else {
                   const blank = {
                     id: 'proj_' + Date.now(), updatedAt: Date.now(),
-                    data: { title: '未命名吉他譜', artist: '', lyricist: '', composer: '', originalKey: 'C', key: 'C', capo: 0, bpm: 80, tracks: { chords:true, diagrams:true, tab:true, jianpu:true, lyrics:true }, measures: [createEmptyMeasure(), createEmptyMeasure(), createEmptyMeasure(), createEmptyMeasure()], customVoicings: {} }
+                    data: { title: '未命名吉他譜', artist: '', composer: '', originalKey: 'C', key: 'C', capo: 0, bpm: 80, tracks: { chords:true, diagrams:true, tab:true, jianpu:true, lyrics:true }, measures: [createEmptyMeasure(), createEmptyMeasure(), createEmptyMeasure(), createEmptyMeasure()], customVoicings: {} }
                   };
                   saveProjectsList([blank]);
                   loadProjectIntoEditor(blank);
@@ -6409,7 +6455,7 @@
         const proj = {
           id: 'proj_' + Date.now(), updatedAt: Date.now(),
           data: {
-            title, artist, lyricist: '', composer: transcriber,
+            title, artist, composer: transcriber,
             originalKey: 'C', key: 'C', capo: 0, bpm,
             timeSig: tsStr, beatsPerMeasure: newBlankTs.num,
             tracks: { chords: true, diagrams: true, tab: true, jianpu: true, lyrics: true },
@@ -6420,6 +6466,75 @@
         document.getElementById('blankScoreFormModal').classList.add('hidden');
         loadProjectIntoEditor(proj);
         showToast(`已建立「${title}」（${tsStr}、${barCount} 小節）`);
+      });
+      const editSongTs = { num: 4, den: 4 };
+      function syncEditSongTsUI() {
+        document.getElementById('editSongTsNumVal').textContent = String(editSongTs.num);
+        document.getElementById('editSongTsDenVal').textContent = String(editSongTs.den);
+      }
+      function openSongInfoModal() {
+        document.getElementById('editSongTitleInput').value = state.title || '';
+        document.getElementById('editSongArtistInput').value = state.artist || '';
+        document.getElementById('editSongComposerInput').value = state.composer || '';
+        document.getElementById('editSongBpmInput').value = String(state.bpm || 68);
+        const parts = (state.timeSig || '4/4').split('/');
+        editSongTs.num = Math.max(1, Math.min(12, Number(parts[0]) || 4));
+        editSongTs.den = VALID_DENS.includes(Number(parts[1])) ? Number(parts[1]) : 4;
+        syncEditSongTsUI();
+        document.getElementById('songInfoModal').classList.remove('hidden');
+      }
+      document.getElementById('openSongInfoModalBtn').addEventListener('click', openSongInfoModal);
+      document.getElementById('closeSongInfoModalBtn').addEventListener('click', () => document.getElementById('songInfoModal').classList.add('hidden'));
+      document.getElementById('cancelSongInfoModalBtn').addEventListener('click', () => document.getElementById('songInfoModal').classList.add('hidden'));
+      document.getElementById('songInfoModal').addEventListener('click', (e) => {
+        if (e.target === e.currentTarget) e.currentTarget.classList.add('hidden');
+      });
+      document.getElementById('editSongTsNumMinus').addEventListener('click', () => { editSongTs.num = Math.max(1, editSongTs.num - 1); syncEditSongTsUI(); });
+      document.getElementById('editSongTsNumPlus').addEventListener('click', () => { editSongTs.num = Math.min(12, editSongTs.num + 1); syncEditSongTsUI(); });
+      document.getElementById('editSongTsDenMinus').addEventListener('click', () => {
+        const idx = VALID_DENS.indexOf(editSongTs.den);
+        editSongTs.den = VALID_DENS[Math.max(0, (idx === -1 ? 1 : idx) - 1)];
+        syncEditSongTsUI();
+      });
+      document.getElementById('editSongTsDenPlus').addEventListener('click', () => {
+        const idx = VALID_DENS.indexOf(editSongTs.den);
+        editSongTs.den = VALID_DENS[Math.min(VALID_DENS.length - 1, (idx === -1 ? 1 : idx) + 1)];
+        syncEditSongTsUI();
+      });
+      document.getElementById('saveSongInfoModalBtn').addEventListener('click', () => {
+        const newTitle = document.getElementById('editSongTitleInput').value.trim() || '未命名吉他譜';
+        const newArtist = document.getElementById('editSongArtistInput').value.trim();
+        const newComposer = document.getElementById('editSongComposerInput').value.trim();
+        const newBpm = Math.max(40, Math.min(220, Number(document.getElementById('editSongBpmInput').value) || state.bpm || 68));
+        const oldTs = state.timeSig || '4/4';
+        const newTs = `${editSongTs.num}/${editSongTs.den}`;
+        pushUndo();
+        state.title = newTitle;
+        state.artist = newArtist;
+        state.composer = newComposer;
+        state.bpm = newBpm;
+        const bpmEl = document.getElementById('bpmInput');
+        if (bpmEl) bpmEl.value = String(newBpm);
+        if (newTs !== oldTs) {
+          state.timeSig = newTs;
+          state.beatsPerMeasure = editSongTs.num;
+          for (let i = 0; i < state.measures.length; i++) {
+            const mi = state.measures[i];
+            if (i > 0 && mi.timeSig && mi.timeSig !== oldTs) break;
+            mi.effectiveTimeSig = newTs;
+            mi.timeSig = '';
+            normalizeTrack(mi, 'chord');
+            normalizeTrack(mi, 'tab');
+            normalizeTrack(mi, 'jianpu');
+          }
+          const tsBtn = document.getElementById('changeTimeSigBtn');
+          if (tsBtn) tsBtn.textContent = `${getMeasureTimeSig(state.measures[state.selected.measureIdx])} 換拍號`;
+        }
+        document.getElementById('headerSongSubtitle').textContent = state.title;
+        document.getElementById('songInfoModal').classList.add('hidden');
+        saveState();
+        renderScore();
+        showToast('已更新曲目資訊');
       });
       const fileInp = document.getElementById('importProjectFileInput');
       document.getElementById('importJsonProjBtn').addEventListener('click', () => {
