@@ -149,6 +149,7 @@
       html, body { background: #ffffff !important; overflow: visible !important; height: auto !important; width: 210mm !important; margin: 0 !important; padding: 0 !important; }
       .no-print { display: none !important; }
       #scoreScrollContainer { overflow: visible !important; padding: 0 !important; height: auto !important; background: #ffffff !important; }
+      #zoomSizer { width: 210mm !important; height: auto !important; margin: 0 !important; }
       #zoomWrapper { transform: none !important; width: 210mm !important; max-width: 210mm !important; margin: 0 !important; }
       #pagesContainer { display: block !important; gap: 0 !important; }
       .paper-sheet {
@@ -159,7 +160,7 @@
         min-height: 297mm !important;
         max-width: 210mm !important;
         margin: 0 !important;
-        padding: 14mm 12mm !important;
+        padding: 6mm 4mm !important;
         box-sizing: border-box !important;
         break-after: page;
         page-break-after: always;
@@ -344,10 +345,12 @@
   </div>
 
   <!-- MAIN SCORE SHEET VIEWPORT (MULTI-PAGE A4 SHEETS, FULL HEIGHT) -->
-  <main id="scoreScrollContainer" class="flex-1 overflow-auto bg-slate-950/85 px-3 pt-3 sm:px-5 sm:pt-5 pb-0" style="touch-action: pan-x pan-y;">
-    <div id="zoomWrapper" class="relative mx-auto transition-transform origin-top" style="max-width: 1024px;">
-      <div id="pagesContainer" class="space-y-6"></div>
-      <canvas id="scoreHandwritingOverlay" class="hidden"></canvas>
+  <main id="scoreScrollContainer" class="relative flex-1 overflow-auto bg-slate-950/85 px-0.5 pt-1 sm:px-1 sm:pt-1.5 pb-0" style="touch-action: pan-x pan-y; overflow-anchor: none;">
+    <div id="zoomSizer" class="relative mx-auto">
+      <div id="zoomWrapper" class="relative" style="transform-origin: 0 0;">
+        <div id="pagesContainer" class="space-y-3"></div>
+        <canvas id="scoreHandwritingOverlay" class="hidden"></canvas>
+      </div>
     </div>
     <div id="scrollBottomSpacer" class="no-print w-full shrink-0 pointer-events-none" style="height: 620px;"></div>
   </main>
@@ -2262,7 +2265,7 @@
 
       pages.forEach((page, pIdx) => {
         const isFirstPage = pIdx === 0;
-        html += `<div class="paper-sheet rounded-xl p-4 sm:px-7 sm:py-5 flex flex-col justify-between"><div>`;
+        html += `<div class="paper-sheet rounded-lg p-1.5 sm:px-2.5 sm:py-2.5 flex flex-col justify-between"><div>`;
 
         if (isFirstPage) {
           html += `<div class="relative pb-2 mb-2">
@@ -2606,6 +2609,7 @@
       drawJianpuRowArcs();
       requestAnimationFrame(() => drawJianpuRowArcs());
       renderActiveTrackPills();
+      if (typeof syncZoomSizer === 'function') syncZoomSizer((state.zoom || 100) / 100);
       if (state.handwritingMode) requestAnimationFrame(() => resizeScoreOverlay(false));
 
       // Header inputs
@@ -3712,32 +3716,52 @@
         });
       };
       document.querySelectorAll('.ribbon-tab-btn').forEach(b => b.addEventListener('click', () => setRibbon(b.dataset.ribbon)));
+      function getZoomBaseWidth() {
+        const scEl = document.getElementById('scoreScrollContainer');
+        if (!scEl) return 1024;
+        const cs = getComputedStyle(scEl);
+        const padX = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
+        return Math.min(Math.max(320, scEl.clientWidth - padX), 1280);
+      }
+      function syncZoomSizer(scale, lockedBaseW = null, lockedBaseH = null) {
+        const zoomSizer = document.getElementById('zoomSizer');
+        const zoomWrap = document.getElementById('zoomWrapper');
+        if (!zoomSizer || !zoomWrap) return;
+        const baseW = lockedBaseW || getZoomBaseWidth();
+        zoomWrap.style.width = `${baseW}px`;
+        const baseH = lockedBaseH || zoomWrap.scrollHeight || zoomWrap.offsetHeight || 100;
+        zoomWrap.style.transformOrigin = '0 0';
+        zoomWrap.style.transform = Math.abs(scale - 1) < 0.001 ? 'none' : `scale(${scale})`;
+        zoomSizer.style.width = `${baseW * scale}px`;
+        zoomSizer.style.height = `${baseH * scale}px`;
+      }
+      window.syncZoomSizer = syncZoomSizer;
+
       function applyScoreZoom(focalClientX = null, focalClientY = null, prevZoom = null) {
         const scEl = document.getElementById('scoreScrollContainer');
+        const zoomSizer = document.getElementById('zoomSizer');
         const zoomWrap = document.getElementById('zoomWrapper');
         const lbl = document.getElementById('zoomValLabel');
         const oldScale = (prevZoom || state.zoom || 100) / 100;
         const newScale = (state.zoom || 100) / 100;
 
-        if (zoomWrap) {
-          // Use consistent top-left origin during focal zoom so the exact pixel under the two fingers never jumps
-          let contentX = null, contentY = null, relX = 0, relY = 0, wrapOffX = 0, wrapOffY = 0;
-          if (scEl && focalClientX !== null && focalClientY !== null) {
-            const scRect = scEl.getBoundingClientRect();
-            relX = focalClientX - scRect.left;
-            relY = focalClientY - scRect.top;
-            wrapOffX = zoomWrap.offsetLeft;
-            wrapOffY = zoomWrap.offsetTop;
-            contentX = (scEl.scrollLeft + relX - wrapOffX) / oldScale;
-            contentY = (scEl.scrollTop + relY - wrapOffY) / oldScale;
-            zoomWrap.style.transformOrigin = '0 0';
-          } else {
-            zoomWrap.style.transformOrigin = state.zoom > 100 ? '0 0' : 'top center';
+        if (scEl && zoomSizer && zoomWrap) {
+          const shouldTrackFocal = (prevZoom !== null && prevZoom !== state.zoom) || (focalClientX !== null && focalClientY !== null);
+          let anchorX = null, anchorY = null, fx = 0, fy = 0;
+          const scRect = scEl.getBoundingClientRect();
+          if (shouldTrackFocal) {
+            fx = focalClientX !== null ? focalClientX : (scRect.left + scRect.width / 2);
+            fy = focalClientY !== null ? focalClientY : (scRect.top + scRect.height / 2);
+            const wrapRect = zoomWrap.getBoundingClientRect();
+            anchorX = (fx - wrapRect.left) / oldScale;
+            anchorY = (fy - wrapRect.top)  / oldScale;
           }
-          zoomWrap.style.transform = state.zoom === 100 ? 'none' : `scale(${newScale})`;
-          if (scEl && contentX !== null) {
-            scEl.scrollLeft = Math.max(0, wrapOffX + contentX * newScale - relX);
-            scEl.scrollTop  = Math.max(0, wrapOffY + contentY * newScale - relY);
+          const lockedW = parseFloat(zoomWrap.style.width) || getZoomBaseWidth();
+          const lockedH = zoomWrap.scrollHeight || zoomWrap.offsetHeight || 100;
+          syncZoomSizer(newScale, lockedW, lockedH);
+          if (anchorX !== null && anchorY !== null) {
+            scEl.scrollLeft = Math.max(0, zoomSizer.offsetLeft + anchorX * newScale - (fx - scRect.left));
+            scEl.scrollTop  = Math.max(0, zoomSizer.offsetTop  + anchorY * newScale - (fy - scRect.top));
           }
         }
         if (lbl) lbl.textContent = `${Math.round(state.zoom)}%`;
@@ -3746,7 +3770,7 @@
 
       document.getElementById('zoomOutBtn').addEventListener('click', () => {
         const prev = state.zoom || 100;
-        state.zoom = Math.max(100, Math.round(prev - 10));
+        state.zoom = Math.max(50, Math.round(prev - 10));
         applyScoreZoom(null, null, prev);
       });
       document.getElementById('zoomInBtn').addEventListener('click', () => {
@@ -3755,50 +3779,54 @@
         applyScoreZoom(null, null, prev);
       });
 
-      // Intercept iPadOS Safari pinch-to-zoom & trackpad Ctrl+wheel: zoom around the exact midpoint between two fingers!
+      // Intercept iPadOS Safari pinch-to-zoom & trackpad Ctrl+wheel: zoom strictly around the exact midpoint between two fingers with zero jump!
       ['gesturestart', 'gesturechange', 'gestureend'].forEach(evName => {
         document.addEventListener(evName, (e) => { e.preventDefault(); }, { passive: false });
       });
       const scEl = document.getElementById('scoreScrollContainer');
+      const zoomSizerEl = document.getElementById('zoomSizer');
       const zoomWrapEl = document.getElementById('zoomWrapper');
       let pinchActive = false, pinchStartDist = 0, pinchStartScale = 1;
-      let pinchAnchorX = 0, pinchAnchorY = 0, pinchWrapOffX = 0, pinchWrapOffY = 0;
+      let pinchAnchorX = 0, pinchAnchorY = 0, pinchBaseW = 0, pinchBaseH = 0;
       const touchDist = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
       const touchMid  = (t) => ({ x: (t[0].clientX + t[1].clientX) / 2, y: (t[0].clientY + t[1].clientY) / 2 });
+
+      const beginPinch = (touches) => {
+        pinchActive = true;
+        pinchStartDist = Math.max(10, touchDist(touches));
+        pinchStartScale = (state.zoom || 100) / 100;
+        pinchBaseW = parseFloat(zoomWrapEl?.style.width) || getZoomBaseWidth();
+        pinchBaseH = zoomWrapEl ? (zoomWrapEl.scrollHeight || zoomWrapEl.offsetHeight || 100) : 100;
+        const mid = touchMid(touches);
+        const wrapRect = zoomWrapEl ? zoomWrapEl.getBoundingClientRect() : scEl.getBoundingClientRect();
+        pinchAnchorX = (mid.x - wrapRect.left) / pinchStartScale;
+        pinchAnchorY = (mid.y - wrapRect.top)  / pinchStartScale;
+      };
 
       scEl.addEventListener('touchstart', (e) => {
         if (e.touches.length === 2) {
           e.preventDefault();
-          pinchActive = true;
-          pinchStartDist = touchDist(e.touches) || 1;
-          pinchStartScale = (state.zoom || 100) / 100;
-          const mid = touchMid(e.touches);
-          const scRect = scEl.getBoundingClientRect();
-          if (zoomWrapEl) {
-            zoomWrapEl.classList.remove('transition-transform');
-            zoomWrapEl.style.transformOrigin = '0 0';
-            pinchWrapOffX = zoomWrapEl.offsetLeft;
-            pinchWrapOffY = zoomWrapEl.offsetTop;
-          }
-          pinchAnchorX = (scEl.scrollLeft + (mid.x - scRect.left) - pinchWrapOffX) / pinchStartScale;
-          pinchAnchorY = (scEl.scrollTop  + (mid.y - scRect.top)  - pinchWrapOffY) / pinchStartScale;
+          beginPinch(e.touches);
         }
       }, { passive: false });
 
       scEl.addEventListener('touchmove', (e) => {
-        if (e.touches.length === 2 && pinchActive && pinchStartDist > 0) {
+        if (e.touches.length === 2) {
           e.preventDefault();
+          if (!pinchActive || pinchStartDist <= 0) {
+            beginPinch(e.touches);
+            return;
+          }
           const ratio = touchDist(e.touches) / pinchStartDist;
-          const newScale = Math.max(1.0, Math.min(1.8, pinchStartScale * ratio));
+          const newScale = Math.max(0.5, Math.min(1.8, pinchStartScale * ratio));
           state.zoom = Math.round(newScale * 100);
           const mid = touchMid(e.touches);
           const scRect = scEl.getBoundingClientRect();
-          if (zoomWrapEl) {
-            zoomWrapEl.style.transformOrigin = '0 0';
-            zoomWrapEl.style.transform = Math.abs(newScale - 1) < 0.005 ? 'none' : `scale(${newScale})`;
+          syncZoomSizer(newScale, pinchBaseW, pinchBaseH);
+          if (zoomSizerEl) {
+            scEl.scrollLeft = Math.max(0, zoomSizerEl.offsetLeft + pinchAnchorX * newScale - (mid.x - scRect.left));
+            scEl.scrollTop  = Math.max(0, zoomSizerEl.offsetTop  + pinchAnchorY * newScale - (mid.y - scRect.top));
           }
-          scEl.scrollLeft = Math.max(0, pinchWrapOffX + pinchAnchorX * newScale - (mid.x - scRect.left));
-          scEl.scrollTop  = Math.max(0, pinchWrapOffY + pinchAnchorY * newScale - (mid.y - scRect.top));
           const lbl = document.getElementById('zoomValLabel');
           if (lbl) lbl.textContent = `${state.zoom}%`;
         }
@@ -3808,7 +3836,6 @@
         if (e.touches.length < 2 && pinchActive) {
           pinchActive = false;
           pinchStartDist = 0;
-          if (zoomWrapEl) zoomWrapEl.classList.add('transition-transform');
         }
       };
       scEl.addEventListener('touchend', endPinch);
@@ -3819,7 +3846,7 @@
           e.preventDefault();
           const prev = state.zoom || 100;
           const delta = e.deltaY < 0 ? 5 : -5;
-          state.zoom = Math.max(100, Math.min(180, Math.round(prev + delta)));
+          state.zoom = Math.max(50, Math.min(180, Math.round(prev + delta)));
           applyScoreZoom(e.clientX, e.clientY, prev);
         }
       }, { passive: false });
@@ -4380,7 +4407,7 @@
         state.measures.forEach(m => m.chords.forEach(cs => { if (cs.chord && formatChord(cs.chord, state.key, 'name') === diagEditor.chordName) delete cs.chord.customVoicing; }));
         saveState(); renderChordBuilder(); renderScore(); document.getElementById('diagramModal').classList.add('hidden');
       });
-      window.addEventListener('resize', () => { drawJianpuRowArcs(); if (state.handwritingMode) resizeScoreOverlay(true); });
+      window.addEventListener('resize', () => { if (typeof syncZoomSizer === 'function') syncZoomSizer((state.zoom || 100) / 100); drawJianpuRowArcs(); });
     }
 
     // =========================================================================
@@ -5003,7 +5030,7 @@
 
     function renderScorePagesToCanvases(src) {
       const W = 1240, H = 1754; // 2x crisp A4
-      const marginX = 42;
+      const marginX = 14;
       const tracks = src.tracks || { chords: true, diagrams: true, tab: true, jianpu: true, lyrics: true };
       const showChords = tracks.chords !== false;
       const showDiags  = tracks.diagrams !== false;
@@ -5055,7 +5082,7 @@
 
         // Page 1 Header (exact 1:1 proportion with Live Editor)
         if (pIdx === 0) {
-          y = 58;
+          y = 38;
           ctx.textAlign = 'center'; ctx.fillStyle = '#0f172a';
           ctx.font = `900 30px ${UI_FONT}`;
           ctx.fillText(src.title || '未命名吉他譜', W / 2, y);
@@ -5090,12 +5117,12 @@
           }
           y += 58;
         } else {
-          y = 74;
+          y = 38;
         }
 
         // Keep IDENTICAL full width and uniform vertical spacing on EVERY page (never shrink X!)
         const contentStartY = y;
-        const availH = (H - 76) - contentStartY;
+        const availH = (H - 44) - contentStartY;
         const totalRowsH = pageRows.reduce((acc, r) => acc + estimateRowH(r), 0);
         const extraGapAdjust = (totalRowsH > availH && pageRows.length > 0)
           ? Math.max(-18, Math.floor((availH - totalRowsH) / pageRows.length))
@@ -5762,11 +5789,11 @@
 
         // Page Footer
         ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 1.5;
-        ctx.beginPath(); ctx.moveTo(marginX, H - 64); ctx.lineTo(W - marginX, H - 64); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(marginX, H - 36); ctx.lineTo(W - marginX, H - 36); ctx.stroke();
         ctx.textAlign = 'left'; ctx.fillStyle = '#94a3b8'; ctx.font = '16px "Noto Sans TC", sans-serif';
-        ctx.fillText(src.title || '', marginX, H - 36);
+        ctx.fillText(src.title || '', marginX, H - 16);
         ctx.textAlign = 'right';
-        ctx.fillText(`第 ${pIdx + 1} 頁 / 共 ${pages.length} 頁`, W - marginX, H - 36);
+        ctx.fillText(`第 ${pIdx + 1} 頁 / 共 ${pages.length} 頁`, W - marginX, H - 16);
         return c;
       });
     }
