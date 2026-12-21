@@ -1111,6 +1111,7 @@
       <div class="flex flex-col gap-2">
         <button id="shareReadyTriggerBtn" class="seg-btn w-full py-3 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 text-sm font-black shadow-lg">開啟系統儲存／分享選單</button>
         <button id="shareReadyDownloadBtn" class="seg-btn w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold">直接下載檔案</button>
+        <div id="shareReadyIndividualList" class="hidden flex flex-wrap justify-center gap-1.5 pt-1"></div>
         <button id="shareReadyCancelBtn" class="seg-btn w-full py-2 rounded-xl text-slate-400 hover:text-white text-xs font-semibold">關閉</button>
       </div>
     </div>
@@ -6115,6 +6116,14 @@
         showToast(`已下載：${files[0].name}`);
         return;
       }
+      const isAllImages = files.every(f => (f.type || '').startsWith('image/'));
+      if (isAllImages) {
+        files.forEach((f, idx) => {
+          setTimeout(() => downloadBlob(f, f.name), idx * 280);
+        });
+        showToast(`正在逐張下載 ${files.length} 張圖片（不打包）`);
+        return;
+      }
       const entries = await Promise.all(files.map(async f => ({
         name: f.name,
         data: new Uint8Array(await f.arrayBuffer())
@@ -6126,19 +6135,40 @@
     function openShareReadyModal(files, shareTitle, fallbackZipName) {
       pendingSharePayload = { files, shareTitle, fallbackZipName };
       const totalBytes = files.reduce((s, f) => s + (f.size || 0), 0);
-      const isImg = files.every(f => f.type.startsWith('image/'));
+      const isImg = files.every(f => (f.type || '').startsWith('image/'));
       const desc = files.length === 1
         ? `${files[0].name}（${formatByteSize(totalBytes)}）`
-        : `${files.length} 個${isImg ? '影像' : '檔案'}（${formatByteSize(totalBytes)}）`;
+        : (isImg
+            ? `已產生 ${files.length} 張圖片（${formatByteSize(totalBytes)}），點下方即可透過系統選單一次儲存全部到相簿`
+            : `${files.length} 個檔案（${formatByteSize(totalBytes)}）`);
       const infoEl = document.getElementById('shareReadyInfo');
       if (infoEl) infoEl.textContent = desc;
+      const trigBtn = document.getElementById('shareReadyTriggerBtn');
+      if (trigBtn) {
+        trigBtn.textContent = (isImg && files.length > 1)
+          ? `一次儲存 ${files.length} 張圖片到相簿`
+          : '開啟系統儲存／分享選單';
+      }
+      const dlBtn = document.getElementById('shareReadyDownloadBtn');
+      if (dlBtn) {
+        dlBtn.textContent = (isImg && files.length > 1)
+          ? `改為瀏覽器逐張下載（共 ${files.length} 張）`
+          : '直接下載檔案';
+      }
+      const listEl = document.getElementById('shareReadyIndividualList');
+      if (listEl) {
+        listEl.innerHTML = '';
+        listEl.classList.add('hidden');
+      }
       document.getElementById('shareReadyModal')?.classList.remove('hidden');
     }
     async function shareOrSaveFiles(files, shareTitle, fallbackZipName) {
       if (!files || !files.length) return;
+      const isAllImg = files.every(f => (f.type || '').startsWith('image/'));
+      const shareData = isAllImg ? { files } : { files, title: shareTitle };
       if (navigator.canShare && navigator.canShare({ files })) {
         try {
-          await navigator.share({ files, title: shareTitle });
+          await navigator.share(shareData);
           showToast(`已開啟系統分享／儲存：${shareTitle}`);
           return;
         } catch (shareErr) {
@@ -6361,8 +6391,8 @@
         const files = blobs.map((b, idx) => new File([b], canvases.length === 1 ? `${base}.${ext}` : `${base}_p${idx + 1}.${ext}`, { type: mime }));
         await shareOrSaveFiles(
           files,
-          canvases.length === 1 ? `${base}.${ext}` : `${base} (${files.length} 頁 A4)`,
-          `${base}_A4_${files.length}頁.zip`
+          canvases.length === 1 ? `${base}.${ext}` : `${base} (${files.length} 張 A4)`,
+          ''
         );
       } catch (err) {
         console.error('Export error:', err);
@@ -6633,19 +6663,20 @@
       document.getElementById('exportModeMergedBtn').addEventListener('click', () => { state.exportImgMode = 'merged'; syncExportImgModeUI(); });
       document.getElementById('exportModePagedBtn').addEventListener('click', () => { state.exportImgMode = 'paged'; syncExportImgModeUI(); });
       document.getElementById('expPdfBtn').addEventListener('click', () => exportScorePDF());
-      document.getElementById('shareReadyTriggerBtn').addEventListener('click', async () => {
+      document.getElementById('shareReadyTriggerBtn').addEventListener('click', () => {
         if (!pendingSharePayload) return;
         const { files, shareTitle, fallbackZipName } = pendingSharePayload;
+        const isAllImg = files.every(f => (f.type || '').startsWith('image/'));
+        const shareData = isAllImg ? { files } : { files, title: shareTitle };
         document.getElementById('shareReadyModal').classList.add('hidden');
-        try {
-          if (navigator.canShare && navigator.canShare({ files })) {
-            await navigator.share({ files, title: shareTitle });
+        if (navigator.share && (!navigator.canShare || navigator.canShare({ files }))) {
+          navigator.share(shareData).then(() => {
             showToast(`已完成儲存／分享：${shareTitle}`);
-          } else {
-            await downloadFilesFallback(files, fallbackZipName);
-          }
-        } catch (err) {
-          if (err && err.name !== 'AbortError') await downloadFilesFallback(files, fallbackZipName);
+          }).catch(err => {
+            if (err && err.name !== 'AbortError') downloadFilesFallback(files, fallbackZipName);
+          });
+        } else {
+          downloadFilesFallback(files, fallbackZipName);
         }
       });
       document.getElementById('shareReadyDownloadBtn').addEventListener('click', async () => {
