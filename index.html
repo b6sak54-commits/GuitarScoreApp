@@ -2669,13 +2669,13 @@
               const jpTsStr = mIdx === 0 ? (getMeasureTimeSig(measure) || '4/4') : changedTs;
               const jpTsParts = showJpTs ? String(jpTsStr || '4/4').split('/') : null;
               const tsBadgeHtml = jpTsParts
-                ? `<div class="shrink-0 w-[22px] flex items-center justify-center pb-1.5 pl-0.5"><span class="flex flex-col items-center justify-center font-sans font-black text-[12px] leading-[1.05] text-slate-900 pointer-events-none"><span>${jpTsParts[0]}</span><span>${jpTsParts[1]}</span></span></div>`
+                ? `<div class="shrink-0 w-[20px] flex items-center justify-center pb-1.5 ${measure.repeatStart ? 'ml-[14px]' : 'pl-0.5'}"><span class="flex flex-col items-center justify-center font-sans font-black text-[12px] leading-[1.05] text-slate-900 pointer-events-none"><span>${jpTsParts[0]}</span><span>${jpTsParts[1]}</span></span></div>`
                 : '';
               const isDenseJp = measure.jianpuBeats.length >= 10;
               const hasInMeasureTabTs = state.tracks.tab && offset > 0 && Boolean(changedTs);
               const jpBeamPadPx = hasInMeasureTabTs
                 ? (measure.repeatStart ? 36 : 26)
-                : ((measure.repeatStart ? 15 : 0) + (isDenseJp ? 2 : 4));
+                : (((measure.repeatStart && !jpTsParts) ? 15 : 0) + (isDenseJp ? 2 : 4));
               const jpBeamPadR = (measure.repeatEnd ? 15 : (measure.doubleBarEnd ? 10 : 0)) + ((hasInMeasureTabTs || isDenseJp) ? 2 : 4);
               const jpGridPadStyle = `padding-left: ${jpBeamPadPx}px; padding-right: ${jpBeamPadR}px;`;
               const jpRepStartHtml = measure.repeatStart ? renderJpRepeatBarHTML(true) : '';
@@ -5811,7 +5811,7 @@
               const showJpTs = !showTab && (mIdx === 0 || Boolean(changedTs));
               if (showJpTs) {
                 const [jn, jd] = String(mIdx === 0 ? getEffectiveTimeSigAt(src.measures, mIdx, src.timeSig) : changedTs).split('/');
-                const tsX = mx + 14;
+                const tsX = mx + (m.repeatStart ? 28 : 14);
                 const tsMidY = jpBaseY - 5;
                 ctx.save();
                 ctx.fillStyle = '#0f172a'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
