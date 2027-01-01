@@ -2136,7 +2136,7 @@
       if (showJp) h += 56;
       if (showLyrics) h += 64;
       if (row.items.some(it => { const m = getM(it); return m.navSign === 'D.S.' || m.navSign === 'D.C.'; })) h += 22;
-      return h + Math.round(rowGapPctToPx(state.rowGapPct) * 2.2);
+      return h + Math.round(rowGapPctToPx(state.rowGapPct) * 2.2) + 14;
     }
 
     function paginateRowsByA4Height(rows, tracksObj) {
@@ -5385,7 +5385,7 @@
                 ctx.save();
                 ctx.font = `800 14px ${UI_FONT}`;
                 const tw = ctx.measureText(m.section).width + 16;
-                const bx = mx + 4, by = ty - 14, bh = 22;
+                const bx = mx + 4, by = ty + 2, bh = 22;
                 ctx.strokeStyle = '#111827'; ctx.lineWidth = 1.8;
                 if (typeof ctx.roundRect === 'function') {
                   ctx.beginPath(); ctx.roundRect(bx, by, tw, bh, 4); ctx.stroke();
@@ -5416,7 +5416,7 @@
                 ctx.fillText(m.volta, mx + 8, vy + 14);
               }
             });
-            y += 32;
+            y += 38;
           }
 
           // LAYER 1: Chords & Chord Diagrams
@@ -6062,12 +6062,12 @@
                   }
                 }
               });
-              y += (lineIdx === 0 && maxLines === 2) ? 24 : 26;
+              y += (lineIdx === 0 && maxLines === 2) ? 24 : 34;
             }
           }
 
           const exportRowGapPct = Number.isFinite(Number(src.rowGapPct)) ? Number(src.rowGapPct) : (Number.isFinite(Number(state.rowGapPct)) ? Number(state.rowGapPct) : 100);
-          const exportRowGap = Math.round(rowGapPctToPx(exportRowGapPct) * 2.2);
+          const exportRowGap = Math.round(rowGapPctToPx(exportRowGapPct) * 2.2) + 14;
           y += Math.max(2, exportRowGap + extraGapAdjust);
         });
         ctx.restore();
