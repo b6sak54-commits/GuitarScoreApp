@@ -2187,6 +2187,13 @@
     function renderDoubleBarHTML() {
       return `<div class="repeat-end-bar"><svg viewBox="0 0 12 72" preserveAspectRatio="none" class="w-full h-full"><rect x="4.5" y="0" width="1.8" height="72" fill="#111827"/><rect x="10.2" y="0" width="1.8" height="72" fill="#111827"/></svg></div>`;
     }
+    function renderJpRepeatBarHTML(isStart) {
+      if (isStart) return `<div class="pointer-events-none absolute left-0 top-0 bottom-0 w-[13px] z-10"><svg viewBox="0 0 13 34" preserveAspectRatio="none" class="w-full h-full"><rect x="0" y="0" width="3.2" height="34" fill="#0f172a"/><rect x="5.2" y="0" width="1.4" height="34" fill="#0f172a"/><circle cx="10" cy="11.5" r="1.65" fill="#0f172a"/><circle cx="10" cy="21.5" r="1.65" fill="#0f172a"/></svg></div>`;
+      return `<div class="pointer-events-none absolute right-0 top-0 bottom-0 w-[13px] z-10"><svg viewBox="0 0 13 34" preserveAspectRatio="none" class="w-full h-full"><circle cx="3" cy="11.5" r="1.65" fill="#0f172a"/><circle cx="3" cy="21.5" r="1.65" fill="#0f172a"/><rect x="6.4" y="0" width="1.4" height="34" fill="#0f172a"/><rect x="9.8" y="0" width="3.2" height="34" fill="#0f172a"/></svg></div>`;
+    }
+    function renderJpDoubleBarHTML() {
+      return `<div class="pointer-events-none absolute right-0 top-0 bottom-0 w-[9px] z-10"><svg viewBox="0 0 9 34" preserveAspectRatio="none" class="w-full h-full"><rect x="2.6" y="0" width="1.4" height="34" fill="#0f172a"/><rect x="6.8" y="0" width="1.6" height="34" fill="#0f172a"/></svg></div>`;
+    }
 
     function renderActiveTrackPills() {
       const container = document.getElementById('activeTrackPills');
@@ -2666,12 +2673,16 @@
                 : '';
               const isDenseJp = measure.jianpuBeats.length >= 10;
               const hasInMeasureTabTs = state.tracks.tab && offset > 0 && Boolean(changedTs);
-              const jpGridPadCls = hasInMeasureTabTs
-                ? (measure.repeatStart ? 'pl-[36px] pr-0.5' : 'pl-[26px] pr-0.5')
-                : (isDenseJp ? 'px-0.5' : 'px-1');
-              const jpBeamPadPx = hasInMeasureTabTs ? (measure.repeatStart ? 36 : 26) : (isDenseJp ? 2 : 4);
-              const jpBeamPadR = (hasInMeasureTabTs || isDenseJp) ? 2 : 4;
-              html += `<div class="relative flex items-stretch border-r-[1.5px] border-slate-800 ${offset === 0 ? 'border-l-[1.5px]' : ''}">${!state.tracks.tab && offset === 0 ? `<span class="absolute -top-3 left-1 text-[9px] font-bold text-slate-400 select-none">${mIdx + 1}</span>` : ''}${tsBadgeHtml}<div class="relative flex-1 grid ${jpGridPadCls} pb-1.5" style="grid-template-columns: ${trackGridCols(measure.jianpuBeats)};">`;
+              const jpBeamPadPx = hasInMeasureTabTs
+                ? (measure.repeatStart ? 36 : 26)
+                : ((measure.repeatStart ? 15 : 0) + (isDenseJp ? 2 : 4));
+              const jpBeamPadR = (measure.repeatEnd ? 15 : (measure.doubleBarEnd ? 10 : 0)) + ((hasInMeasureTabTs || isDenseJp) ? 2 : 4);
+              const jpGridPadStyle = `padding-left: ${jpBeamPadPx}px; padding-right: ${jpBeamPadR}px;`;
+              const jpRepStartHtml = measure.repeatStart ? renderJpRepeatBarHTML(true) : '';
+              const jpRepEndHtml = measure.repeatEnd ? renderJpRepeatBarHTML(false) : (measure.doubleBarEnd ? renderJpDoubleBarHTML() : '');
+              const jpBorderL = measure.repeatStart ? '' : (offset === 0 ? 'border-l-[1.5px]' : '');
+              const jpBorderR = (measure.repeatEnd || measure.doubleBarEnd) ? '' : 'border-r-[1.5px] border-slate-800';
+              html += `<div class="relative flex items-stretch ${jpBorderR} ${jpBorderL}">${jpRepStartHtml}${jpRepEndHtml}${!state.tracks.tab && offset === 0 ? `<span class="absolute -top-3 left-1 text-[9px] font-bold text-slate-400 select-none">${mIdx + 1}</span>` : ''}${tsBadgeHtml}<div class="relative flex-1 grid pb-1.5" style="grid-template-columns: ${trackGridCols(measure.jianpuBeats)}; ${jpGridPadStyle}">`;
               measure.jianpuBeats.forEach((jb, jIdx) => {
                 const isSel = state.activeMode === 'jianpu' && state.selected.measureIdx === mIdx && state.selected.jianpuIdx === jIdx;
                 const isNarrowJp = isDenseJp || jb.dur === '16' || jb.dur === '16s' || jb.dur === '8t';
@@ -5809,10 +5820,36 @@
                 ctx.fillText(jd || '4', tsX, tsMidY + 7.5);
                 ctx.restore();
               }
+              // Repeat & double barlines on Jianpu (synced with Editor & TAB)
+              const jpTop = jpBaseY - 19, jpH = 29;
+              if (m.repeatStart) {
+                ctx.fillStyle = '#0f172a';
+                ctx.fillRect(mx, jpTop, 4.5, jpH);
+                ctx.fillRect(mx + 7.5, jpTop, 1.6, jpH);
+                ctx.beginPath();
+                ctx.arc(mx + 13.5, jpTop + jpH * 0.34, 2.2, 0, Math.PI * 2);
+                ctx.arc(mx + 13.5, jpTop + jpH * 0.66, 2.2, 0, Math.PI * 2);
+                ctx.fill();
+              }
+              if (m.repeatEnd) {
+                ctx.fillStyle = '#0f172a';
+                ctx.fillRect(mx + mW - 4.5, jpTop, 4.5, jpH);
+                ctx.fillRect(mx + mW - 9.1, jpTop, 1.6, jpH);
+                ctx.beginPath();
+                ctx.arc(mx + mW - 13.5, jpTop + jpH * 0.34, 2.2, 0, Math.PI * 2);
+                ctx.arc(mx + mW - 13.5, jpTop + jpH * 0.66, 2.2, 0, Math.PI * 2);
+                ctx.fill();
+              } else if (m.doubleBarEnd) {
+                ctx.fillStyle = '#0f172a';
+                ctx.fillRect(mx + mW - 2.0, jpTop, 2.0, jpH);
+                ctx.fillRect(mx + mW - 7.5, jpTop, 1.8, jpH);
+              }
               const jpPadL = showTab
                 ? ((m.repeatStart ? 24 : 10) + (ci > 0 && Boolean(changedTs) ? 32 : 0))
-                : (showJpTs ? 28 : 4);
-              const jpPadR = showTab ? (m.repeatEnd ? 24 : 8) : 4;
+                : ((m.repeatStart ? 18 : 0) + (showJpTs ? 28 : 4));
+              const jpPadR = showTab
+                ? (m.repeatEnd ? 24 : (m.doubleBarEnd ? 14 : 8))
+                : (m.repeatEnd ? 18 : (m.doubleBarEnd ? 12 : 4));
               const jpBeats = m.jianpuBeats || [];
               const layout = getExportJpLayout(jpBeats, Math.max(40, mW - jpPadL - jpPadR)).map(it => ({ ...it, cx: it.cx + jpPadL }));
 
