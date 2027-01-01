@@ -85,7 +85,15 @@
     .jianpu-dot-above::before { content: '•'; position: absolute; top: -8px; left: 50%; transform: translateX(-50%); font-size: 10px; line-height: 1; }
     .jianpu-dot-above-2::before { content: '•'; position: absolute; top: -7px; left: 50%; transform: translateX(-50%); font-size: 9.5px; line-height: 1; }
     .jianpu-dot-above-2::after { content: '•'; position: absolute; top: -13px; left: 50%; transform: translateX(-50%); font-size: 9.5px; line-height: 1; }
-    .jianpu-dot-below::after { content: '•'; position: absolute; bottom: -8px; left: 50%; transform: translateX(-50%); font-size: 10px; line-height: 1; }
+    .jianpu-dot-below::after,
+    .jianpu-dot-below-b1::after,
+    .jianpu-dot-below-b2::after {
+      content: ''; position: absolute; left: 50%; transform: translateX(-50%);
+      width: 3.5px; height: 3.5px; border-radius: 9999px; background-color: #0f172a; pointer-events: none;
+    }
+    .jianpu-dot-below::after { bottom: -5px; }
+    .jianpu-dot-below-b1::after { bottom: -10.5px; }
+    .jianpu-dot-below-b2::after { bottom: -14.5px; }
     .jp-note-wrap { position: relative; display: inline-flex; align-items: baseline; justify-content: center; line-height: 1.1; padding: 0; }
     .jp-grace { font-size: 9px; font-weight: 800; color: #0f172a; position: relative; top: -6px; margin-right: 1px; border-bottom: 1.5px double #0f172a; line-height: 1; }
     .jp-dot-rhs { display: inline-block; width: 3.5px; height: 3.5px; border-radius: 9999px; background-color: #0f172a; margin-left: 2px; vertical-align: middle; transform: translateY(-2px); }
@@ -2093,7 +2101,9 @@
       else if (s.endsWith('^')) { highDots = 1; s = s.slice(0, -1); }
       if (s.endsWith('_')) { isLow = true; s = s.slice(0, -1); }
       const accHtml = accPrefix ? `<span class="text-[9px] font-black text-slate-800 relative -top-1.5 mr-[0.5px]">${accPrefix}</span>` : '';
-      const octCls = highDots === 2 ? 'jianpu-dot-above-2' : (highDots === 1 ? 'jianpu-dot-above' : (isLow ? 'jianpu-dot-below' : ''));
+      const jpDur = beat?.duration || '4';
+      const lowDotCls = (jpDur === '16' || jpDur === '16s') ? 'jianpu-dot-below-b2' : ((jpDur === '8' || jpDur === '8t') ? 'jianpu-dot-below-b1' : 'jianpu-dot-below');
+      const octCls = highDots === 2 ? 'jianpu-dot-above-2' : (highDots === 1 ? 'jianpu-dot-above' : (isLow ? lowDotCls : ''));
       const graceHtml = beat?.grace ? `<span class="jp-grace">${beat.grace}</span>` : '';
       const dotHtml = beat?.dotted ? `<span class="jp-dot-rhs"></span>` : '';
       return `<span class="jp-note-wrap">${graceHtml}${accHtml}<span class="relative inline-block font-bold text-slate-900 ${octCls}" data-jp-digit-m="${mIdx}" data-jp-digit-i="${jIdx}" data-jp-high="${highDots}">${s}</span>${dotHtml}</span>`;
@@ -6399,6 +6409,7 @@
         showToast('匯出圖片發生錯誤：' + (err?.message || '請重試'));
       }
     }
+
 
     function exportScoreMusicXML() {
       const src = getExportSourceData();
